@@ -37,3 +37,15 @@ skia-static
 zmij
 vulkan-memory-allocator
 wuffs
+aacs-keydb-daily
+android-emulator
+android-sdk-platform-tools
+chatgpt-desktop
+flutter-bin
+furmark
+jetbrains-toolbox
+koboldcpp-cuda
+teamspeak
+visual-studio-code-bin
+grayjay-git
+mcpelauncher-linux
