@@ -15,6 +15,7 @@ depends=(
     "cuda"
     "python-requests"
 )
+makedepends=('shaderc')
 optdepends=(
     'python-customtkinter: for GUI launcher'
     'python-darkdetect: for GUI launcher'
@@ -43,10 +44,21 @@ sha256sums=(
 )
 options=(!debug)
 
+prepare() {
+    cd "$srcdir/koboldcpp-$pkgver"
+
+    # Use CUDA's lighter optimizer for the Flash Attention templates that crash cicc.
+    printf '\n%s\n' 'ggml/src/ggml-cuda/template-instances/fattn-mma-%.o: NVCCFLAGS += -Ofc=min' >> Makefile
+}
+
 build() {
     cd "$srcdir/koboldcpp-$pkgver"
 
-    make LLAMA_VULKAN=1 LLAMA_USE_BUNDLED_GLSLC=0 LLAMA_ADD_CONDA_PATHS=0 LLAMA_CUBLAS=1 LLAMA_ARCHES_CU13=1
+    # The non-login builder does not load /etc/profile.d/cuda.sh.
+    local cuda_path=/opt/cuda
+    "$cuda_path/bin/nvcc" --version || return 1
+    make CUDA_PATH="$cuda_path" NVCC="$cuda_path/bin/nvcc" \
+        LLAMA_VULKAN=1 LLAMA_USE_BUNDLED_GLSLC= LLAMA_CUBLAS=1 LLAMA_ARCHES_CU13=1
 }
 
 package() {

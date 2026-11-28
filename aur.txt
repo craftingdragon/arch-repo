@@ -42,9 +42,9 @@ android-emulator
 android-sdk-platform-tools
 chatgpt-desktop
 flutter-bin
+unionfs-fuse
 furmark
 jetbrains-toolbox
-koboldcpp-cuda
 teamspeak
 visual-studio-code-bin
 grayjay-git
