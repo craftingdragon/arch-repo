@@ -1,6 +1,6 @@
 pkgname=ladybird-pdfjs
 pkgver=6.5.438
-pkgrel=1
+pkgrel=2
 pkgdesc='PDF.js assets patched for the Ladybird built-in viewer'
 arch=(any)
 url='https://github.com/mozilla/pdf.js'
@@ -12,7 +12,7 @@ source=(
 noextract=("${source[0]##*/}")
 sha256sums=(
   'fcbe9ba21d9911843e3502adc178a7f549a524a4055f887bedc942e5490c6ba1'
-  '6112cc3d8564d580902cf2737ae128ff22e2a7d253bc6af6ecb6073c90f18281'
+  '91165560b7a415a7e1478ed6610c976240e8370380033a22e193b4397ddcb07e'
 )
 
 prepare() {
