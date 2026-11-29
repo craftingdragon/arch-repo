@@ -1,0 +1,23 @@
+pkgbase = deckcraft
+	pkgdesc = vibe coded clean-room reimplementation of Microsoft PowerPoint
+	pkgver = 0.19.1
+	pkgrel = 1
+	url = https://getartcraft.com/apps/deckcraft
+	arch = x86_64
+	license = MIT
+	license = Apache-2.0
+	makedepends = cargo
+	depends = alsa-lib
+	depends = glibc
+	depends = hicolor-icon-theme
+	depends = libgcc
+	source = https://github.com/storytold/deckcraft/archive/refs/tags/v0.19.1/deckcraft-0.19.1.tar.gz
+	sha256sums = 1dc319d785362919bc1d94737e33c05ec78d386e409e5156bdb2b7d63c6c5ba2
+
+pkgname = deckcraft
+	depends = alsa-lib
+	depends = glibc
+	depends = hicolor-icon-theme
+	depends = libgcc
+	depends = libasound.so
+	depends = libgcc_s.so
