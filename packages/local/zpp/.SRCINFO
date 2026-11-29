@@ -1,0 +1,19 @@
+pkgbase = zpp
+	pkgdesc = Zig preprocessor with @cImport lowering and CMake shadow build integration
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/craftingdragon/zpp
+	arch = x86_64
+	license = MIT
+	makedepends = cmake
+	depends = glibc
+	depends = libgcc
+	depends = libstdc++
+	depends = zig
+	source = https://github.com/craftingdragon/zpp/releases/download/v0.1.0/zpp-0.1.0.tar.gz
+	source = https://github.com/craftingdragon/zpp/releases/download/v0.1.0/zpp-0.1.0.tar.gz.asc
+	validpgpkeys = 96653CBEFDD9F8E0F7B288881396EBBD1AADE388
+	sha256sums = 5c2273636df2a1a2eba4a6349d778f2dca692f49f3bdd7679f555adc718b0350
+	sha256sums = b4f449b7cd556f787da325fcd57f349d032ef3d5d67ce959bc8bee106e0a5217
+
+pkgname = zpp

@@ -1,0 +1,32 @@
+# Maintainer: craftingDragon7
+pkgname=zpp
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Zig preprocessor with @cImport lowering and CMake shadow build integration'
+arch=('x86_64')
+url='https://github.com/craftingdragon/zpp'
+license=('MIT')
+depends=('glibc' 'libgcc' 'libstdc++' 'zig')
+makedepends=('cmake')
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz"{,.asc})
+sha256sums=('5c2273636df2a1a2eba4a6349d778f2dca692f49f3bdd7679f555adc718b0350'
+            'b4f449b7cd556f787da325fcd57f349d032ef3d5d67ce959bc8bee106e0a5217')
+validpgpkeys=('96653CBEFDD9F8E0F7B288881396EBBD1AADE388')
+
+build() {
+  cmake -S "$pkgname-$pkgver" -B build \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DZPP_BUILD_TESTS=ON
+  cmake --build build
+}
+
+check() {
+  ctest --test-dir build --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 "$pkgname-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
