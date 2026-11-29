@@ -17,6 +17,7 @@ neo-matrix
 onedrive-abraunegg-git
 paru
 pdfcraft
+deckcraft
 speedometer
 spotify
 teams-for-linux
@@ -49,3 +50,17 @@ teamspeak
 visual-studio-code-bin
 grayjay-git
 mcpelauncher-linux
+antigravity
+aspire-cli
+brave-origin-bin
+epic-games-launcher-bin
+firefox-nightly-bin
+garden-tools
+git-cola
+github-copilot-cli
+insomnia-electron-bin
+localsend
+mullvad-vpn-bin
+thunderbird-beta-bin
+xmind
+grub-theme-minegrub-git
