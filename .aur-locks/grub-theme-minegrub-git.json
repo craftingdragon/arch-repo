@@ -1,0 +1,7 @@
+{
+  "commit": "8158cc08872aeecec27b5f03fb8745de3c468711",
+  "digest": "5344bfa7faa472c3bc8444231e6ab875170c5028d8652b371f0c37265ebef5ac",
+  "vcs_sources": {
+    "grub-theme-minegrub-git::git+https://github.com/Lxtharia/minegrub-theme.git": "913bb3bbcc19f3b302a4db7867f1c98d687a7b97"
+  }
+}
