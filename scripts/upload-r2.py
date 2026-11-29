@@ -1,4 +1,4 @@
-"""Check exact R2 keys and recover package bytes when the small artifact omits them."""
+"""Upload missing publication objects and prune obsolete R2 package objects."""
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 
 from reuse import sha
 
@@ -15,6 +16,8 @@ STAGING = Path('r2')
 INDEX = Path('r2-index.json')
 PENDING = Path('r2-pending.json')
 ARCHIVE = '.pkg.tar.zst'
+PACKAGE_KEY = re.compile(r'sha256/[0-9a-f]{64}/[A-Za-z0-9@._+:\-]+\.pkg\.tar\.zst(?:\.sig)?')
+DELETE_BATCH_SIZE = 1000
 
 
 def upload_plan(aws, bucket, index):
@@ -60,18 +63,87 @@ def recover_archives(keys, archive_path, index):
 
 
 def validate_index(index):
+    if not isinstance(index, dict):
+        raise ValueError('R2 index must be a mapping of object keys to sizes')
     for key, size in index.items():
-        if (not re.fullmatch(r'sha256/[0-9a-f]{64}/[A-Za-z0-9@._+:\-]+\.pkg\.tar\.zst(?:\.sig)?', key)
-                or type(size) is not int or size <= 0):
+        if not PACKAGE_KEY.fullmatch(key) or type(size) is not int or size <= 0:
             raise ValueError(f'Invalid R2 object in index: {key}')
 
 
-def main(mode):
+def r2_connection():
     endpoint = f"https://{os.environ['CLOUDFLARE_ACCOUNT_ID']}.r2.cloudflarestorage.com"
     aws = ['aws', '--endpoint-url', endpoint]
     bucket = os.environ['R2_BUCKET']
     if not bucket or not os.environ['CLOUDFLARE_ACCOUNT_ID']:
         raise ValueError('R2 account and bucket are required')
+    return aws, bucket
+
+
+def print_summary(summary):
+    print(summary, flush=True)
+    if summary_path := os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(summary_path, 'a') as stream:
+            print(summary, file=stream)
+
+
+def cleanup():
+    deleted_count = deleted_bytes = 0
+    status = ' (partial, cleanup failed)'
+    try:
+        aws, bucket = r2_connection()
+        index = json.loads(INDEX.read_text())
+        validate_index(index)
+        if not index:
+            raise ValueError('Cannot clean up R2 with an empty publication index')
+        listing = subprocess.check_output(
+            [*aws, 's3api', 'list-objects-v2', '--bucket', bucket, '--prefix', 'sha256/',
+             '--output', 'json'],
+            text=True,
+        )
+        objects = {}
+        for entry in json.loads(listing).get('Contents', []):
+            key, size = entry['Key'], entry['Size']
+            if PACKAGE_KEY.fullmatch(key):
+                if type(size) is not int or size < 0:
+                    raise ValueError(f'Invalid listed R2 object size for {key}')
+                objects[key] = size
+        missing = index.keys() - objects.keys()
+        if missing:
+            raise RuntimeError(f'R2 listing is missing {len(missing):,} publication objects, '
+                               f'including {min(missing)}')
+
+        obsolete = sorted(objects.keys() - index.keys())
+        with tempfile.TemporaryDirectory() as tmp:
+            request = Path(tmp) / 'delete.json'
+            for start in range(0, len(obsolete), DELETE_BATCH_SIZE):
+                batch = obsolete[start:start + DELETE_BATCH_SIZE]
+                request.write_text(json.dumps({'Objects': [{'Key': key} for key in batch]}))
+                response = subprocess.check_output(
+                    [*aws, 's3api', 'delete-objects', '--bucket', bucket,
+                     '--delete', f'file://{request}', '--output', 'json'],
+                    text=True,
+                )
+                result = json.loads(response)
+                confirmed = {entry['Key'] for entry in result.get('Deleted', [])}
+                deleted = confirmed.intersection(batch)
+                deleted_count += len(deleted)
+                deleted_bytes += sum(objects[key] for key in deleted)
+                if errors := result.get('Errors'):
+                    raise RuntimeError(f'R2 failed to delete objects: {json.dumps(errors)}')
+                if confirmed != set(batch):
+                    raise RuntimeError('R2 delete response did not confirm the requested keys')
+        status = ''
+    finally:
+        noun = 'object' if deleted_count == 1 else 'objects'
+        print_summary(f'R2 cleanup deleted {deleted_count:,} {noun} totaling '
+                      f'{deleted_bytes:,} bytes{status}.')
+
+
+def main(mode):
+    if mode == 'cleanup':
+        cleanup()
+        return
+    aws, bucket = r2_connection()
     index = json.loads(INDEX.read_text())
     validate_index(index)
     if mode == 'plan':
@@ -83,7 +155,7 @@ def main(mode):
             print(f'recovery={str(recovery).lower()}', file=stream)
         return
     if mode != 'upload':
-        raise ValueError('Expected plan or upload')
+        raise ValueError('Expected plan, upload, or cleanup')
     pending = json.loads(PENDING.read_text())
     recover_archives([key for key in pending if key.endswith(ARCHIVE)
                       and not (STAGING / key).is_file()], 'recovery/packages.tar', index)
@@ -104,10 +176,7 @@ def main(mode):
     archives = [key for key in pending if key.endswith(ARCHIVE)]
     summary = (f'R2 uploaded {len(pending)}/{len(index)} objects, '
                f'{sum(index[key] for key in archives):,} bytes of package archives')
-    print(summary)
-    if summary_path := os.environ.get('GITHUB_STEP_SUMMARY'):
-        with open(summary_path, 'a') as stream:
-            print(summary, file=stream)
+    print_summary(summary)
 
 
 if __name__ == '__main__':

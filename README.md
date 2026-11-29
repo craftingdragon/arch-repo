@@ -74,13 +74,18 @@ Packages, repository databases, and the manifest are signed before deployment.
 Cloudflare Pages serves the website and databases. Package archives and signatures
 are stored in R2, with redirects from the repository URL. Deployment checks
 exact R2 keys before uploading and updates Pages only after the required
-objects are available.
+objects are available. After Pages deploys, cleanup retains the package
+archives and signatures in the new publication and deletes obsolete package
+objects from R2. Cached redirects and Pages rollbacks can point to deleted
+downloads.
 
-Actions job summaries report build phases, artifact sizes, R2 upload volume, and
-Ladybird compiler-cache statistics when the cache is enabled. To compare a
-manual Ladybird build with and without the cache, run from the same commit with
-`ladybird_cache` enabled or disabled. Use `force_rebuild` if the recipe would
-otherwise reuse its published output. This rebuilds all recipes.
+Actions job summaries report build phases, artifact sizes, R2 upload and
+deletion totals, and Ladybird compiler-cache statistics when the cache is
+enabled. The cleanup step also logs the confirmed object count and bytes
+deleted. To compare a manual Ladybird build with and without the cache, run
+from the same commit with `ladybird_cache` enabled or disabled. Use
+`force_rebuild` if the recipe would otherwise reuse its published output.
+This rebuilds all recipes.
 
 For a full local build, you need Python 3, Git, and a running Docker daemon:
 

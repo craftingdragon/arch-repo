@@ -1,9 +1,12 @@
 """Verify the Pages/R2 split, including epoch filenames and signed metadata."""
+from contextlib import nullcontext, redirect_stdout
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tarfile
 from types import SimpleNamespace
@@ -136,3 +139,80 @@ class R2UploadTests(unittest.TestCase):
                 self.assertEqual((self.upload.STAGING / good).read_bytes(), b'package')
                 with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
                     self.upload.recover_archives([bad], artifact, {bad: 7})
+
+    def check_cleanup(self, index, aws, summary, error=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            index_path = root / 'r2-index.json'
+            summary_path = root / 'summary.md'
+            if index is not None:
+                index_path.write_text(json.dumps(index))
+            output = io.StringIO()
+            failure = self.assertRaisesRegex(*error) if error else nullcontext()
+            with (patch.object(self.upload, 'INDEX', index_path),
+                  patch.object(self.upload.subprocess, 'check_output', side_effect=aws) as cli,
+                  patch.dict(os.environ, CLOUDFLARE_ACCOUNT_ID='example', R2_BUCKET='bucket',
+                             GITHUB_STEP_SUMMARY=str(summary_path)),
+                  redirect_stdout(output), failure):
+                self.upload.main('cleanup')
+            self.assertEqual(output.getvalue(), summary + '\n')
+            self.assertEqual(summary_path.read_text(), output.getvalue())
+            return cli.call_count
+
+    def test_cleanup_keeps_publication_keys_and_reports_batched_deletions(self):
+        name = 'example-1:2.0-1-x86_64.pkg.tar.zst'
+        archive = f'sha256/{"a" * 64}/{name}'
+        signature = f'sha256/{"b" * 64}/{name}.sig'
+        index = {archive: 7, signature: 2, archive + '.sig': 2}
+        obsolete = {f'sha256/{i:064x}/{name}': 2 for i in range(1000)}
+        obsolete[f'sha256/{"c" * 64}/{name}.sig'] = 23
+        unrelated = {f'sha256/{"d" * 64}/note.txt': 1, f'other/{"e" * 64}/{name}': 1}
+        batches = []
+
+        def aws(args, **kwargs):
+            if 'list-objects-v2' in args:
+                self.assertEqual(args[args.index('--prefix') + 1], 'sha256/')
+                self.assertNotIn('--no-paginate', args)
+                return json.dumps({'Contents': [{'Key': key, 'Size': size}
+                                                for key, size in (index | obsolete | unrelated).items()]})
+            self.assertIn('delete-objects', args)
+            request = Path(args[args.index('--delete') + 1].removeprefix('file://'))
+            objects = json.loads(request.read_text())['Objects']
+            batches.append([entry['Key'] for entry in objects])
+            return json.dumps({'Deleted': objects})
+
+        self.assertEqual(self.check_cleanup(index, aws,
+                                            'R2 cleanup deleted 1,001 objects totaling 2,023 bytes.'), 3)
+        self.assertEqual([len(batch) for batch in batches], [1000, 1])
+        self.assertCountEqual(batches[0] + batches[1], list(obsolete))
+
+    def test_cleanup_noop_and_refuses_unsafe_inputs(self):
+        live = f'sha256/{"a" * 64}/live.pkg.tar.zst'
+        empty_summary = 'R2 cleanup deleted 0 objects totaling 0 bytes'
+        cases = (
+            ({live: 7}, [json.dumps({'Contents': [{'Key': live, 'Size': 7}]})], 1, None),
+            (None, [], 0, (FileNotFoundError, 'r2-index.json')),
+            ({}, [], 0, (ValueError, 'empty publication index')),
+            ({live: '7'}, [], 0, (ValueError, 'Invalid R2 object')),
+            ({live: 7}, ['{}'], 1, (RuntimeError, 'listing is missing')),
+            ({live: 7}, [subprocess.CalledProcessError(1, 'list-objects-v2')], 1,
+             (subprocess.CalledProcessError, 'list-objects-v2')),
+        )
+        for index, responses, calls, error in cases:
+            with self.subTest(index=index, responses=responses):
+                suffix = ' (partial, cleanup failed).' if error else '.'
+                self.assertEqual(self.check_cleanup(index, responses, empty_summary + suffix, error), calls)
+
+    def test_cleanup_reports_confirmed_deletions_on_per_object_error(self):
+        live = f'sha256/{"a" * 64}/live.pkg.tar.zst'
+        deleted = f'sha256/{"b" * 64}/old.pkg.tar.zst'
+        denied = f'sha256/{"c" * 64}/old.pkg.tar.zst.sig'
+        listing = json.dumps({'Contents': [{'Key': key, 'Size': size}
+                                          for key, size in [(live, 7), (deleted, 19), (denied, 3)]]})
+        response = json.dumps({'Deleted': [{'Key': deleted}],
+                               'Errors': [{'Key': denied, 'Code': 'AccessDenied'}]})
+        self.assertEqual(self.check_cleanup(
+            {live: 7}, [listing, response],
+            'R2 cleanup deleted 1 object totaling 19 bytes (partial, cleanup failed).',
+            (RuntimeError, 'AccessDenied'),
+        ), 2)
