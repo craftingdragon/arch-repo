@@ -157,8 +157,8 @@ class ReuseTests(unittest.TestCase):
         with patch('sys.path', [str(Path('scripts').resolve()), *sys.path]):
             import build
 
-        for serial_recipe in ('packages/aur/deckcraft', 'packages/aur/wordcraft',
-                              'packages/local/ladybird'):
+        for serial_recipe in ('packages/aur/deckcraft', 'packages/aur/gridcraft',
+                              'packages/aur/wordcraft', 'packages/local/ladybird'):
             recipes = ('packages/aur/vesktop-electron-git', serial_recipe)
             records = {base: {'dependencies': []} for base in recipes}
             with (

@@ -74,6 +74,7 @@ Packages, repository databases, and the manifest are signed before deployment.
 To give a memory-intensive recipe a build slot to itself, add its
 repository-relative directory to [scripts/serial-recipes.txt](scripts/serial-recipes.txt).
 Use one directory per line. Blank lines and comments starting with `#` are ignored.
+The GitHub Actions build runner adds 4 GiB of swap for serial builds.
 
 Cloudflare Pages serves the website and databases. Package archives and signatures
 are stored in R2, with redirects from the repository URL. Deployment checks

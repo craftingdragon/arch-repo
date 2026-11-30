@@ -113,6 +113,14 @@ jobs:
           path: ${{ steps.ladybird.outputs.directory }}
           key: ladybird-ccache-v1-${{ runner.arch }}-${{ hashFiles('scripts/arch-builder.Dockerfile') }}-${{ github.sha }}
           restore-keys: ladybird-ccache-v1-${{ runner.arch }}-${{ hashFiles('scripts/arch-builder.Dockerfile') }}-
+      - name: Enable build runner swap
+        if: steps.freshness.outputs.current == 'true' && (inputs.republish_run_id == '' || inputs.republish_run_id == null)
+        run: |
+          swapfile=$(sudo mktemp "$RUNNER_TEMP/arch-build-swap.XXXXXX")
+          sudo dd if=/dev/zero of="$swapfile" bs=1M count=4096 status=none
+          sudo mkswap "$swapfile"
+          sudo swapon "$swapfile"
+          swapon --show
       - run: python -u scripts/build.py
         if: steps.freshness.outputs.current == 'true' && (inputs.republish_run_id == '' || inputs.republish_run_id == null)
         env:
