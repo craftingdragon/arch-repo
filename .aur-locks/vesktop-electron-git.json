@@ -2,6 +2,6 @@
   "commit": "7f00ca565600d8da8bb01ba39bdab9bfdfb5ca84",
   "digest": "67384134b4041fbaf97eb0b08851b4c754b3779e05cb433edd998f420ebbaaec",
   "vcs_sources": {
-    "vesktop::git+https://github.com/Vencord/Vesktop.git": "8852d202a23f7eb0b977e0644f728113362ce655"
+    "vesktop::git+https://github.com/Vencord/Vesktop.git": "5a88ee7b80ca64991079f53bc0ded5ef23093180"
   }
 }
