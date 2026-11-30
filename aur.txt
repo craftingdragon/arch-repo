@@ -57,6 +57,8 @@ epic-games-launcher-bin
 firefox-nightly-bin
 garden-tools
 python-rst.linker
+python-jaraco.vcs
+python-jaraco.versioning
 git-cola
 github-copilot-cli
 insomnia-electron-bin
