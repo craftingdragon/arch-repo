@@ -71,6 +71,10 @@ Recipes build in disposable Arch containers, with repository dependencies built
 first. Unchanged packages are reused from the verified signed build manifest.
 Packages, repository databases, and the manifest are signed before deployment.
 
+To give a memory-intensive recipe a build slot to itself, add its
+repository-relative directory to [scripts/serial-recipes.txt](scripts/serial-recipes.txt).
+Use one directory per line. Blank lines and comments starting with `#` are ignored.
+
 Cloudflare Pages serves the website and databases. Package archives and signatures
 are stored in R2, with redirects from the repository URL. Deployment checks
 exact R2 keys before uploading and updates Pages only after the required

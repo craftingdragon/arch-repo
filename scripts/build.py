@@ -16,10 +16,6 @@ import subprocess
 ROOT = Path.cwd()
 OUT = ROOT / 'out'
 
-# These builds can exceed the memory available to one recipe in a pair.
-SERIAL_RECIPES = {'packages/aur/wordcraft', 'packages/local/ladybird'}
-
-
 def docker(recipe, script, *, result, cpus, memory):
     cache_root = os.environ.get('LADYBIRD_CCACHE_DIR')
     cache = cache_root and recipe == ROOT / 'packages/local/ladybird'
@@ -272,6 +268,11 @@ def build_pending(records, dirty, staging):
     pending = {base: staging / str(i) for i, base in enumerate(records) if base in dirty}
     if not pending:
         return
+    serial_recipes = {
+        line.partition('#')[0].strip()
+        for line in Path(__file__).with_name('serial-recipes.txt').read_text().splitlines()
+    }
+    serial_recipes.discard('')
     cores = sorted(os.sched_getaffinity(0))
     gib = 1024 ** 3
     total_memory = os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE')
@@ -298,7 +299,7 @@ def build_pending(records, dirty, staging):
         ready = [base for base in pending if not pending.keys() & set(records[base]['dependencies'])]
         batch = []
         if ready:
-            batch = ready[:2] if parallel and SERIAL_RECIPES.isdisjoint(ready[:2]) else ready[:1]
+            batch = ready[:2] if parallel and serial_recipes.isdisjoint(ready[:2]) else ready[:1]
             if attempt(batch):
                 continue
         # The graph overapproximates possible providers. Let pacman resolve cases
