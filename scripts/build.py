@@ -16,13 +16,14 @@ import subprocess
 ROOT = Path.cwd()
 OUT = ROOT / 'out'
 
-def docker(recipe, script, *, result, cpus, memory):
+def docker(recipe, script, *, result, cpus, memory, swap):
     cache_root = os.environ.get('LADYBIRD_CCACHE_DIR')
     cache = cache_root and recipe == ROOT / 'packages/local/ladybird'
     limits = []
     affinity = ['taskset', '--cpu-list', ','.join(map(str, cpus))] if cpus else []
     if memory:
-        limits += ['--memory', str(memory), '--memory-swap', str(memory)]
+        # Docker's swap limit includes both RAM and swap.
+        limits += ['--memory', str(memory), '--memory-swap', str(memory + swap)]
     if cache:
         cache_path = Path(cache_root).resolve()
         cache_path.mkdir(parents=True, exist_ok=True)
@@ -226,7 +227,7 @@ done
 '''
 
 
-def build_one(base, record, result, cpus, memory):
+def build_one(base, record, result, cpus, memory, swap):
     result.mkdir(exist_ok=True)
     pin = ''
     if 'vcs_sources' in record:
@@ -236,7 +237,7 @@ def build_one(base, record, result, cpus, memory):
     print(f'Building {base}')
     try:
         docker(ROOT / base, bootstrap() + RECIPE_SETUP + pin + BUILD_SCRIPT,
-               result=result, cpus=cpus, memory=memory)
+               result=result, cpus=cpus, memory=memory, swap=swap)
     except subprocess.CalledProcessError as error:
         if error.returncode == 42:
             report(f'{base}: waiting for dependencies after {time.monotonic() - started:.1f}s')
@@ -277,17 +278,25 @@ def build_pending(records, dirty, staging):
     gib = 1024 ** 3
     total_memory = os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE')
     parallel = len(cores) >= 4 and total_memory >= 12 * gib
+    total_swap = 0
+    if parallel:
+        with open('/proc/meminfo') as meminfo:
+            total_swap = next(
+                (int(line.split()[1]) * 1024 for line in meminfo if line.startswith('SwapTotal:')),
+                0,
+            )
 
     def attempt(bases):
         if len(bases) == 1:
             base, = bases
-            results = [build_one(base, records[base], pending[base], (), None)]
+            results = [build_one(base, records[base], pending[base], (), None, 0)]
         else:
             slots = [cores[::2], cores[1::2]]
             memory = (total_memory - 2 * gib) // len(bases)
+            swap = total_swap // len(bases)
             with ThreadPoolExecutor(max_workers=2) as pool:
                 results = list(pool.map(
-                    lambda base, cpus: build_one(base, records[base], pending[base], cpus, memory),
+                    lambda base, cpus: build_one(base, records[base], pending[base], cpus, memory, swap),
                     bases, slots,
                 ))
         for base, success in zip(bases, results, strict=True):

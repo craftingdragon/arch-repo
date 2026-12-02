@@ -1,5 +1,6 @@
 # Repository-relative recipe directories that need a build slot to themselves.
 packages/aur/deckcraft
 packages/aur/gridcraft
+packages/aur/pdfcraft
 packages/aur/wordcraft
 packages/local/ladybird
