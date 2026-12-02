@@ -213,7 +213,19 @@ runuser -u builder -- env "${build_env[@]}" makepkg --cleanbuild --noconfirm 2>&
         printf ", tests: %ds", package - check >> "/result/timings"
       printf "\n" >> "/result/timings"
     }
-  '
+  ' || {
+    build_status=$?
+    pkgbase=$(sed -n 's/^pkgbase = //p' /tmp/srcinfo)
+    printf '\n%s: makepkg exited with status %s. Container memory diagnostics:\n' "$pkgbase" "$build_status"
+    for stat in memory.current memory.peak memory.max memory.swap.current memory.swap.peak memory.swap.max memory.events; do
+      path="/sys/fs/cgroup/$stat"
+      if [[ -r "$path" ]]; then
+        printf '%s:\n' "$stat"
+        cat "$path" || true
+      fi
+    done
+    exit "$build_status"
+  }
 if [[ -r /sys/fs/cgroup/memory.peak ]]; then
   printf 'container peak memory: %s bytes\n' "$(</sys/fs/cgroup/memory.peak)" >> /result/timings
 fi

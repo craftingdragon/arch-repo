@@ -121,13 +121,21 @@ jobs:
           sudo mkswap "$swapfile"
           sudo swapon "$swapfile"
           swapon --show
-      - run: python -u scripts/build.py
+      - name: Build packages
+        id: packages
+        run: python -u scripts/build.py
         if: steps.freshness.outputs.current == 'true' && (inputs.republish_run_id == '' || inputs.republish_run_id == null)
         env:
           PAGES_URL: https://arch.craftingdragon.ch
           FORCE_REBUILD: ${{ inputs.force_rebuild || false }}
           ARCH_BUILDER_IMAGE: crafting-arch-builder
           LADYBIRD_CCACHE_DIR: ${{ steps.ladybird.outputs.directory }}
+      - name: Report runner memory after a build failure
+        if: failure() && steps.packages.outcome == 'failure'
+        run: |
+          free -h
+          swapon --show
+          sudo dmesg --color=never | grep -Ei 'out of memory|oom-kill|killed process' | tail -n 30 || true
       # Package filenames may contain epochs (:) that upload-artifact rejects.
       - name: Pack build outputs for transfer
         if: steps.freshness.outputs.current == 'true'
