@@ -1,13 +1,12 @@
 diff --git a/Libraries/LibMediaCodecs/CMakeLists.txt b/Libraries/LibMediaCodecs/CMakeLists.txt
-index 94a16859..c0302a2a 100644
 --- a/Libraries/LibMediaCodecs/CMakeLists.txt
 +++ b/Libraries/LibMediaCodecs/CMakeLists.txt
-@@ -55,10 +55,6 @@ if (USE_VULKAN_DMABUF_IMAGES)
+@@ -63,10 +63,6 @@ if (USE_VAAPI)
  endif()
 
--# The Vulkan decoder reaches into FFmpeg's structs, so the code that does is also compiled against the headers of each
--# other FFmpeg release, to decode with a system FFmpeg of that version.
-+# The Arch package uses the installed FFmpeg headers for Vulkan decoding.
+-# The hardware decoders reach into FFmpeg's structs, so the code that does is also compiled against the headers
+-# of each other FFmpeg release, to decode with a system FFmpeg of that version.
++# The Arch package uses the installed FFmpeg headers for hardware decoding.
  set(SYSTEM_FFMPEG_HEADER_MAJORS "")
 -if (LINUX AND NOT ANDROID AND USE_VULKAN_DMABUF_IMAGES)
 -    include(system_ffmpeg_headers)
@@ -15,10 +14,9 @@ index 94a16859..c0302a2a 100644
  foreach(major IN LISTS SYSTEM_FFMPEG_HEADER_MAJORS)
      set(objects LibMediaCodecsForLibAVCodec${major})
 diff --git a/Meta/CMake/check_for_dependencies.cmake b/Meta/CMake/check_for_dependencies.cmake
-index d30e96e9..cd4746fd 100644
 --- a/Meta/CMake/check_for_dependencies.cmake
 +++ b/Meta/CMake/check_for_dependencies.cmake
-@@ -30,7 +30,7 @@ pkg_check_modules(WOFF2 REQUIRED IMPORTED_TARGET libwoff2dec)
+@@ -27,7 +27,7 @@ find_path(WUFFS_INCLUDE_DIR NAMES wuffs/wuffs-v0.3.c REQUIRED)
  # TODO: Figure out if we can do this the same way on all platforms
  if (NOT ANDROID)
 -    pkg_check_modules(AVCODEC REQUIRED IMPORTED_TARGET libavcodec-ladybird)
@@ -29,7 +27,7 @@ index d30e96e9..cd4746fd 100644
 +    pkg_check_modules(LIBSWRESAMPLE REQUIRED IMPORTED_TARGET libswresample)
  else()
      find_package(FFMPEG REQUIRED)
-@@ -169,5 +169,4 @@ else()
+@@ -180,5 +180,4 @@ else()
      pkg_check_modules(skia skia=${SKIA_REQUIRED_VERSION} REQUIRED IMPORTED_TARGET skia)
      set(SKIA_TARGET PkgConfig::skia)
 -    set_property(TARGET PkgConfig::skia APPEND PROPERTY INTERFACE_COMPILE_DEFINITIONS "SKCMS_DLL")
