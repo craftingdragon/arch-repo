@@ -2,6 +2,6 @@
   "commit": "f8c3fb86b7bd0241c47f3be26d1d801419cb9e33",
   "digest": "d58eafde942d7521a29e379b808781016d17dcdc60a502f4d186d81dbe537385",
   "vcs_sources": {
-    "git+https://github.com/abraunegg/onedrive.git": "9d5897178e017631d8e844c896137cf95643480f"
+    "git+https://github.com/abraunegg/onedrive.git": "791370173c2973ef700b7f62703b113b80bdefc8"
   }
 }
