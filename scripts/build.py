@@ -187,7 +187,13 @@ while read -r key; do
   fi
 done < <(sed -n 's/^[[:space:]]*validpgpkeys = //p' /tmp/srcinfo)
 printf 'container setup and dependencies: %ss\n' "$SECONDS" > /result/timings
-build_env=(PKGEXT=.pkg.tar.zst CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" CARGO_BUILD_JOBS="$(nproc)")
+pkgbase=$(sed -n 's/^pkgbase = //p' /tmp/srcinfo)
+jobs=$(nproc)
+cargo_jobs=$jobs
+if [[ "$pkgbase" == pdfcraft ]]; then
+  cargo_jobs=1
+fi
+build_env=(PKGEXT=.pkg.tar.zst CMAKE_BUILD_PARALLEL_LEVEL="$jobs" CARGO_BUILD_JOBS="$cargo_jobs")
 if [[ -d /ccache ]]; then
   cache_owner=$(stat -c '%u:%g' /ccache)
   if [[ "$cache_owner" != "$(id -u builder):$(id -g builder)" ]]; then
@@ -215,7 +221,6 @@ runuser -u builder -- env "${build_env[@]}" makepkg --cleanbuild --noconfirm 2>&
     }
   ' || {
     build_status=$?
-    pkgbase=$(sed -n 's/^pkgbase = //p' /tmp/srcinfo)
     printf '\n%s: makepkg exited with status %s. Container memory diagnostics:\n' "$pkgbase" "$build_status"
     for stat in memory.current memory.peak memory.max memory.swap.current memory.swap.peak memory.swap.max memory.events; do
       path="/sys/fs/cgroup/$stat"
