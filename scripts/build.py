@@ -63,6 +63,25 @@ chown -R builder:builder /home/builder/pkg
 cd /home/builder/pkg
 """
 
+METADATA_SCRIPT = r'''
+i=0
+for recipe in "$@"; do
+  printf '%s\0' "$i" "$recipe"
+  i=$((i + 1))
+done | xargs -0 -r -n 2 -P "$(nproc)" bash -euc '
+  index=$1
+  recipe=$2
+  directory=/home/builder/pkg-$index
+  cp -a "$recipe" "$directory"
+  chown -R builder:builder "$directory"
+  cd "$directory"
+  runuser -u builder -- makepkg --printsrcinfo > "/meta/$index" || {
+    printf "Could not read recipe metadata for %s\n" "$recipe" >&2
+    exit 1
+  }
+' --
+'''
+
 
 def main():
     OUT.mkdir(exist_ok=True)
@@ -79,15 +98,8 @@ def main():
         if recipes:
             subprocess.run(['docker', 'run', '--rm', '-v', f'{ROOT}:/input:ro',
                             '-v', f'{meta}:/meta', os.environ.get('ARCH_BUILDER_IMAGE', 'archlinux:base'),
-                            'bash', '-euc', bootstrap() + '''
-i=0
-for recipe in "$@"; do
-  cp -a "$recipe" /home/builder/pkg-$i
-  chown -R builder:builder /home/builder/pkg-$i
-  (cd /home/builder/pkg-$i; runuser -u builder -- makepkg --printsrcinfo) > /meta/$i
-  i=$((i + 1))
-done
-''', '--', *['/input/' + str(p.parent.relative_to(ROOT)) for p in recipes]], check=True)
+                            'bash', '-euo', 'pipefail', '-c', bootstrap() + METADATA_SCRIPT,
+                            '--', *['/input/' + str(p.parent.relative_to(ROOT)) for p in recipes]], check=True)
         for i, recipe in enumerate(recipes):
             base = str(recipe.parent.relative_to(ROOT))
             records[base] = {'fingerprint': reuse.fingerprint(recipe.parent, implementation),
@@ -107,13 +119,18 @@ done
     url = os.environ.get('PAGES_URL', '')
     forced = os.environ.get('FORCE_REBUILD', 'false').lower() == 'true'
     previous = {} if forced else reuse.restore(url, ROOT / 'signing-fingerprint.txt', OUT, strict=True)
+    if previous:
+        report(f'Signed build manifest verification: {time.monotonic() - started:.1f}s')
+    started = time.monotonic()
     dirty = {base: 'forced rebuild' if forced else 'recipe or build inputs changed'
              for base, record in records.items()
              if forced or previous.get(base, {}).get('fingerprint') != record['fingerprint']
              or previous.get(base, {}).get('dependencies') != record['dependencies']
              or previous.get(base, {}).get('metadata') != record['metadata']}
     dirty = reuse.invalidate(records, previous, dirty)
-    with tempfile.TemporaryDirectory() as tmp:
+    archive_count = 0
+    archive_bytes = 0
+    with tempfile.TemporaryDirectory(dir=OUT.parent) as tmp:
         staging = Path(tmp)
         reusable = [base for base in records if base not in dirty]
         with ThreadPoolExecutor(max_workers=4) as pool:
@@ -126,9 +143,13 @@ done
             if base not in dirty:
                 record['outputs'] = previous[base]['outputs']
                 for output in record['outputs']:
-                    shutil.move(staging / output['filename'], OUT / output['filename'])
+                    archive = staging / output['filename']
+                    archive_count += 1
+                    archive_bytes += archive.stat().st_size
+                    archive.rename(OUT / archive.name)
             print(f'{base}: ' + ('rebuild: ' + dirty[base] if base in dirty else 'reuse verified published outputs'))
-    report(f'Published snapshot verification and archive restore: {time.monotonic() - started:.1f}s')
+    report(f'Package archive restore: {time.monotonic() - started:.1f}s '
+           f'({archive_count} archives, {archive_bytes:,} bytes reused)')
     with tempfile.TemporaryDirectory(dir=OUT.parent) as tmp:
         build_pending(records, dirty, Path(tmp))
     manifest = {'schema': 1, 'architecture': 'x86_64', 'recipes': records}

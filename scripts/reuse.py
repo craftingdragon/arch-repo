@@ -81,9 +81,12 @@ def invalidate(records, previous, dirty):
 
 def fetch(url, path):
     request = Request(url, headers={'User-Agent': USER_AGENT})
+    digest = hashlib.sha256()
     with urlopen(request, timeout=30) as response, path.open('wb') as output:
-        import shutil
-        shutil.copyfileobj(response, output)
+        for chunk in iter(lambda: response.read(1024 * 1024), b''):
+            output.write(chunk)
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def restore(url, fingerprint_path, staging, *, strict=False):
@@ -132,8 +135,8 @@ def download(record, url, staging):
             path = staging / output['filename']
             downloaded.append(path)
             # Pages routes literal epoch colons; encoded ones hit its HTML fallback.
-            fetch(url.rstrip('/') + '/x86_64/' + quote(path.name, safe=':'), path)
-            if sha(path) != output['sha256']:
+            digest = fetch(url.rstrip('/') + '/x86_64/' + quote(path.name, safe=':'), path)
+            if digest != output['sha256']:
                 raise ValueError(f'Checksum mismatch: {path.name}')
         return True
     except (OSError, HTTPException, ValueError) as error:
