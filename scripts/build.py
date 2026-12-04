@@ -189,11 +189,12 @@ done < <(sed -n 's/^[[:space:]]*validpgpkeys = //p' /tmp/srcinfo)
 printf 'container setup and dependencies: %ss\n' "$SECONDS" > /result/timings
 pkgbase=$(sed -n 's/^pkgbase = //p' /tmp/srcinfo)
 jobs=$(nproc)
-cargo_jobs=$jobs
+build_env=(PKGEXT=.pkg.tar.zst CMAKE_BUILD_PARALLEL_LEVEL="$jobs" CARGO_BUILD_JOBS="$jobs")
 if [[ "$pkgbase" == pdfcraft ]]; then
-  cargo_jobs=1
+  # The PKGBUILD exports LTO=thin when makepkg's lto option is enabled.
+  printf "\nOPTIONS+=('!lto')\n" >> /etc/makepkg.conf
+  build_env+=(CARGO_PROFILE_RELEASE_LTO=false)
 fi
-build_env=(PKGEXT=.pkg.tar.zst CMAKE_BUILD_PARALLEL_LEVEL="$jobs" CARGO_BUILD_JOBS="$cargo_jobs")
 if [[ -d /ccache ]]; then
   cache_owner=$(stat -c '%u:%g' /ccache)
   if [[ "$cache_owner" != "$(id -u builder):$(id -g builder)" ]]; then
