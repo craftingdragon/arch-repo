@@ -1,6 +1,6 @@
 pkgbase = ladybird
 	pkgdesc = Truly independent web browser
-	pkgver = 2026.49.0
+	pkgver = 2026.49.1
 	pkgrel = 1
 	epoch = 1
 	url = https://github.com/LadybirdBrowser/ladybird
@@ -63,7 +63,7 @@ pkgbase = ladybird
 	options = !buildflags
 	options = !staticlibs
 	options = !emptydirs
-	source = git+https://github.com/LadybirdBrowser/ladybird#tag=2026.49.0
+	source = git+https://github.com/LadybirdBrowser/ladybird#tag=2026.49.1
 	source = gcc-build.patch
 	source = arch-dependencies.patch
 	source = mimalloc-3.patch
