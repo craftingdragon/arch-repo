@@ -5,7 +5,7 @@
 
 pkgname=ladybird
 epoch=1
-pkgver=2026.49.1
+pkgver=2026.49.2
 pkgrel=1
 pkgdesc='Truly independent web browser'
 arch=(x86_64)
@@ -83,6 +83,10 @@ package() {
   for _component in ladybird_Runtime ladybird_SystemIntegration js wasm; do
     DESTDIR="${pkgdir}" cmake --install build --component "${_component}"
   done
+
+  # Identify the install as a native package for Ladybird's update checker.
+  printf '%s\n' pacman > "${pkgdir}/opt/ladybird/share/Lagom/package-format"
+
   ln -s /opt/ladybird/bin/js "${pkgdir}/usr/bin/js"
   ln -s /opt/ladybird/bin/wasm "${pkgdir}/usr/bin/wasm"
 
