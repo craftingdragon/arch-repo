@@ -13,7 +13,7 @@ arch=(x86_64)
 url='https://skia.org/'
 license=('BSD-3-Clause AND Apache-2.0 AND MIT AND LicenseRef-Adobe-DNG-SDK')
 depends=(expat fontconfig freetype2 glibc harfbuzz libgcc libglvnd libjpeg-turbo libpng libstdc++ libwebp vulkan-headers zlib 'libwuffs.so=0.3-64')
-makedepends=(clang gn libx11 ninja patchelf python vulkan-memory-allocator 'wuffs-lib>=0.3.6-2')
+makedepends=(clang git gn libx11 ninja patchelf python vulkan-memory-allocator 'wuffs-lib>=0.3.6-2')
 provides=('libskia.so')
 options=(!debug !lto)
 
@@ -21,36 +21,30 @@ options=(!debug !lto)
 _commit=0426edc17189413179d678b2cb18ba27d97a364b
 # External revisions are from this Skia commit's DEPS file.
 source=(
-  "skia-$_commit.tar.gz::https://skia.googlesource.com/skia/+archive/$_commit.tar.gz"
-  "skia-$pkgver-$pkgrel-dng_sdk.tar.gz::https://android.googlesource.com/platform/external/dng_sdk/+archive/dbe0a676450d9b8c71bf00688bb306409b779e90.tar.gz"
-  "skia-$pkgver-$pkgrel-piex.tar.gz::https://android.googlesource.com/platform/external/piex/+archive/bb217acdca1cc0c16b704669dd6f91a1b509c406.tar.gz"
+  "skia-github-$_commit.tar.gz::https://codeload.github.com/google/skia/tar.gz/$_commit"
+  'dng_sdk::git+https://android.googlesource.com/platform/external/dng_sdk.git#commit=dbe0a676450d9b8c71bf00688bb306409b779e90'
+  'piex::git+https://android.googlesource.com/platform/external/piex.git#commit=bb217acdca1cc0c16b704669dd6f91a1b509c406'
   'system-dependencies.patch'
 )
-noextract=("${source[@]:0:3}")
-noextract=("${noextract[@]%%::*}")
 sha256sums=(
-  '471447119e201cf98fde4eb660d7dbdcfde8deb7651a8c94d36d57f0cd0c4924'
-  '4a1981087ea49da2d483d155fcddffc12f3397a6bdad14b95edc9a9268842224'
-  'b7393d9ab1d1e9e189ae120b16659a65f7cbd5c0141ee695a6f7ed0f064f8679'
+  '2301797eb59693e756b1076108d64596166c02d7c60e7dc60a81c2b0231e2589'
+  '4e197507ca034a28e4c4724a6120f05a7e1419482e84e08d6ae40cfb194f94b7'
+  '48ebcdbd2fc18bb14247cb732f5c82d0228a80c363a74df3a65f5e3c0580431c'
   '372a69f2ae900c1cf6d43a72be416d503113d15ca700723d371d9fb9a0667ec0'
 )
 
 prepare() {
-  mkdir -p skia
-  bsdtar -xf "skia-$_commit.tar.gz" -C skia
-  cd skia
-
-  local external destination
+  cd "skia-$_commit"
+  mkdir -p third_party/externals
+  local external
   for external in dng_sdk piex; do
-    destination="third_party/externals/$external"
-    mkdir -p "$destination"
-    bsdtar -xf "$srcdir/skia-$pkgver-$pkgrel-$external.tar.gz" -C "$destination"
+    ln -sfn "$srcdir/$external" "third_party/externals/$external"
   done
   patch -Np1 -i "$srcdir/system-dependencies.patch"
 }
 
 build() {
-  cd skia
+  cd "skia-$_commit"
 
   # Export skcms alongside the shared Skia API.
   gn gen out/Release --args='
@@ -68,7 +62,7 @@ build() {
 }
 
 package() {
-  cd skia
+  cd "skia-$_commit"
 
   local library="$pkgdir/usr/lib/libskia.so.$pkgver"
   install -Dm755 out/Release/libskia.so "$library"
