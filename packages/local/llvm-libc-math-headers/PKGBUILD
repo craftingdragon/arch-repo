@@ -1,10 +1,13 @@
-pkgname=ladybird-llvm-libc
+pkgname=llvm-libc-math-headers
 pkgver=1
 pkgrel=1
-pkgdesc='LLVM libc math headers used by Ladybird'
+pkgdesc='Header-only math routines from LLVM libc'
 arch=(any)
 url='https://github.com/llvm/llvm-project'
 license=('Apache-2.0 WITH LLVM-exception')
+provides=("ladybird-llvm-libc=$pkgver")
+conflicts=(ladybird-llvm-libc)
+replaces=(ladybird-llvm-libc)
 _commit=e54169423e7ee5d8b41c2f1b6f7a59000c901ee0
 source=("llvm-project-${_commit}.tar.gz::$url/archive/${_commit}.tar.gz")
 noextract=("${source[0]%%::*}")

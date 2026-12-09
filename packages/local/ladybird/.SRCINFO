@@ -11,8 +11,8 @@ pkgbase = ladybird
 	makedepends = fast_float
 	makedepends = git
 	makedepends = glslang
-	makedepends = ladybird-llvm-libc
 	makedepends = lld
+	makedepends = llvm-libc-math-headers
 	makedepends = ninja
 	makedepends = pdfjs>=6.5.438
 	makedepends = python
