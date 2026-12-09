@@ -33,7 +33,6 @@ mongodb-tools-bin
 mongosh-bin
 insomnia-bin
 onedrive-abraunegg
-angle
 skia-static
 zmij
 vulkan-memory-allocator

@@ -1,0 +1,71 @@
+diff --git a/src/common/vulkan/BUILD.gn b/src/common/vulkan/BUILD.gn
+index 87d2f5a..ce02952 100644
+--- a/src/common/vulkan/BUILD.gn
++++ b/src/common/vulkan/BUILD.gn
+@@ -109,6 +109,8 @@ if (angle_enable_vulkan) {
+       } else {
+         public_deps = [ "$angle_vulkan_loader_dir:libvulkan" ]
+       }
++    }
++    if (angle_use_custom_libvulkan || is_linux) {
+       data_deps += [ "$angle_vulkan_tools_dir:VkICD_mock_icd" ]
+     }
+   }
+@@ -123,7 +125,7 @@ if (angle_enable_vulkan) {
+       if (!angle_use_vulkan_null_display) {
+         public_deps += [ "//third_party/fuchsia-sdk/sdk/pkg/vulkan_layers:VkLayer_image_pipe_swapchain" ]
+       }
+-    } else if (!is_android) {
++    } else if (!is_android && angle_use_custom_libvulkan) {
+       if (angle_shared_libvulkan) {
+         data_deps = [ "$angle_vulkan_loader_dir:libvulkan" ]
+       } else {
+diff --git a/src/libANGLE/renderer/vulkan/BUILD.gn b/src/libANGLE/renderer/vulkan/BUILD.gn
+index 768d58c..e401d10 100644
+--- a/src/libANGLE/renderer/vulkan/BUILD.gn
++++ b/src/libANGLE/renderer/vulkan/BUILD.gn
+@@ -37,11 +37,7 @@ declare_args() {
+ }
+
+ angle_source_set("angle_vk_mem_alloc_wrapper") {
+-  deps = [
+-    "$angle_root/src/common/vulkan:angle_vulkan_headers",
+-    "$angle_vulkan_memory_allocator_dir",
+-  ]
+-  include_dirs = [ "$angle_vulkan_memory_allocator_dir/include" ]
++  deps = [ "$angle_root/src/common/vulkan:angle_vulkan_headers" ]
+   configs += [ "$angle_root:angle_no_cfi_unrelated_cast" ]
+   sources = [
+     "vk_mem_alloc_wrapper.cpp",
+@@ -50,7 +46,9 @@ angle_source_set("angle_vk_mem_alloc_wrapper") {
+   if (is_clang) {
+     cflags_cc = [
+       "-Wno-extra-semi-stmt",
++      "-Wno-implicit-fallthrough",
+       "-Wno-missing-field-initializers",
++      "-Wno-nullability-completeness",
+       "-Wno-suggest-destructor-override",
+       "-Wno-suggest-override",
+       "-Wno-inconsistent-missing-destructor-override",
+diff --git a/src/libANGLE/renderer/vulkan/vk_mem_alloc_wrapper.cpp b/src/libANGLE/renderer/vulkan/vk_mem_alloc_wrapper.cpp
+index 04485a1..505950d 100644
+--- a/src/libANGLE/renderer/vulkan/vk_mem_alloc_wrapper.cpp
++++ b/src/libANGLE/renderer/vulkan/vk_mem_alloc_wrapper.cpp
+@@ -9,6 +9,9 @@
+
+ #include "vk_mem_alloc_wrapper.h"
+
++#define VMA_DYNAMIC_VULKAN_FUNCTIONS 0
++#define VMA_STATIC_VULKAN_FUNCTIONS 0
++#define VMA_IMPLEMENTATION
+ #include <vk_mem_alloc.h>
+
+ namespace vma
+@@ -50,6 +53,7 @@ VkResult InitAllocator(VkPhysicalDevice physicalDevice,
+         funcs.vkBindBufferMemory2KHR                  = vkBindBufferMemory2;
+         funcs.vkBindImageMemory2KHR                   = vkBindImageMemory2;
+         funcs.vkGetPhysicalDeviceMemoryProperties2KHR = vkGetPhysicalDeviceMemoryProperties2;
++        funcs.vkGetPhysicalDeviceProperties2KHR       = vkGetPhysicalDeviceProperties2;
+     }
+
+     VmaAllocatorCreateInfo allocatorInfo      = {};

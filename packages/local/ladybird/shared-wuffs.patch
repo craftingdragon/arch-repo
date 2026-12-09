@@ -1,0 +1,80 @@
+--- a/Libraries/LibGfx/ImageFormats/GIFLoader.cpp
++++ b/Libraries/LibGfx/ImageFormats/GIFLoader.cpp
+@@ -16,16 +16,3 @@
+
+-#define WUFFS_IMPLEMENTATION
+-
+-#define WUFFS_CONFIG__STATIC_FUNCTIONS
+-#define WUFFS_CONFIG__MODULES
+-#define WUFFS_CONFIG__MODULE__BASE__CORE
+-#define WUFFS_CONFIG__MODULE__BASE__INTERFACES
+-#define WUFFS_CONFIG__MODULE__BASE__PIXCONV
+-#define WUFFS_CONFIG__MODULE__GIF
+-#define WUFFS_CONFIG__MODULE__LZW
+-
+ #include <wuffs/wuffs-v0.3.c>
+-
+-template<>
+-constexpr bool AllocatedWithSystemAllocator<wuffs_gif__decoder> = true;
+
+@@ -55,3 +42,3 @@
+
+-    OwnPtr<wuffs_gif__decoder> decoder;
++    wuffs_gif__decoder::unique_ptr decoder { nullptr, &free };
+     wuffs_base__io_buffer io_buffer {};
+@@ -66,11 +53,9 @@
+
+-static ErrorOr<NonnullOwnPtr<wuffs_gif__decoder>> create_decoder(ReadonlyBytes data, wuffs_base__io_buffer& io_buffer, wuffs_base__image_config& out_image_config)
+-{
+-    auto decoder = TRY(adopt_nonnull_own_or_enomem(new (nothrow) wuffs_gif__decoder()));
+-
+-    auto status = wuffs_gif__decoder__initialize(decoder.ptr(), sizeof__wuffs_gif__decoder(), WUFFS_VERSION, WUFFS_INITIALIZE__ALREADY_ZEROED);
+-    if (!wuffs_base__status__is_ok(&status))
+-        return error_from_wuffs_status(status);
+-
+-    wuffs_gif__decoder__set_quirk_enabled(decoder.ptr(), WUFFS_GIF__QUIRK_IGNORE_TOO_MUCH_PIXEL_DATA, true);
++static ErrorOr<wuffs_gif__decoder::unique_ptr> create_decoder(ReadonlyBytes data, wuffs_base__io_buffer& io_buffer, wuffs_base__image_config& out_image_config)
++{
++    auto decoder = wuffs_gif__decoder::alloc();
++    if (!decoder)
++        return Error::from_errno(ENOMEM);
++
++    wuffs_gif__decoder__set_quirk_enabled(decoder.get(), WUFFS_GIF__QUIRK_IGNORE_TOO_MUCH_PIXEL_DATA, true);
+
+@@ -78,3 +63,3 @@
+
+-    status = wuffs_gif__decoder__decode_image_config(decoder.ptr(), &out_image_config, &io_buffer);
++    auto status = wuffs_gif__decoder__decode_image_config(decoder.get(), &out_image_config, &io_buffer);
+     if (!wuffs_base__status__is_ok(&status))
+@@ -93,3 +78,3 @@
+         auto frame_config = wuffs_base__null_frame_config();
+-        auto status = wuffs_gif__decoder__decode_frame_config(decoder.ptr(), &frame_config, &io_buffer);
++        auto status = wuffs_gif__decoder__decode_frame_config(decoder.get(), &frame_config, &io_buffer);
+         if (status.repr == wuffs_base__note__end_of_data)
+@@ -113,3 +98,3 @@
+
+-    context.loop_count = wuffs_gif__decoder__num_animation_loops(decoder.ptr());
++    context.loop_count = wuffs_gif__decoder__num_animation_loops(decoder.get());
+
+@@ -146,3 +131,3 @@
+
+-        auto work_buffer_length = wuffs_gif__decoder__workbuf_len(context.decoder.ptr()).max_incl;
++        auto work_buffer_length = wuffs_gif__decoder__workbuf_len(context.decoder.get()).max_incl;
+         context.work_buffer = TRY(ByteBuffer::create_uninitialized(work_buffer_length));
+@@ -175,3 +160,3 @@
+     auto frame_config = wuffs_base__null_frame_config();
+-    auto status = wuffs_gif__decoder__decode_frame_config(context.decoder.ptr(), &frame_config, &context.io_buffer);
++    auto status = wuffs_gif__decoder__decode_frame_config(context.decoder.get(), &frame_config, &context.io_buffer);
+     if (!wuffs_base__status__is_ok(&status))
+@@ -191,3 +176,3 @@
+         : WUFFS_BASE__PIXEL_BLEND__SRC_OVER;
+-    status = wuffs_gif__decoder__decode_frame(context.decoder.ptr(), &context.pixel_buffer, &context.io_buffer, blend, wuffs_base__make_slice_u8(context.work_buffer.data(), context.work_buffer.size()), nullptr);
++    status = wuffs_gif__decoder__decode_frame(context.decoder.get(), &context.pixel_buffer, &context.io_buffer, blend, wuffs_base__make_slice_u8(context.work_buffer.data(), context.work_buffer.size()), nullptr);
+
+--- a/Libraries/LibImageDecoders/CMakeLists.txt
++++ b/Libraries/LibImageDecoders/CMakeLists.txt
+@@ -44,2 +44,4 @@
+
++find_library(WUFFS_LIBRARY NAMES libwuffs.so REQUIRED)
++target_link_libraries(LibImageDecoders PRIVATE ${WUFFS_LIBRARY})
+ target_include_directories(LibImageDecoders PRIVATE ${WUFFS_INCLUDE_DIR})

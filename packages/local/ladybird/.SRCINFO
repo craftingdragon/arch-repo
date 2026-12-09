@@ -1,7 +1,7 @@
 pkgbase = ladybird
 	pkgdesc = Truly independent web browser
 	pkgver = 2026.50.0
-	pkgrel = 1
+	pkgrel = 2
 	epoch = 1
 	url = https://github.com/LadybirdBrowser/ladybird
 	arch = x86_64
@@ -12,13 +12,12 @@ pkgbase = ladybird
 	makedepends = git
 	makedepends = glslang
 	makedepends = ladybird-llvm-libc
-	makedepends = ladybird-pdfjs>=6.5.438-2
 	makedepends = lld
 	makedepends = ninja
+	makedepends = pdfjs>=6.5.438
 	makedepends = python
 	makedepends = vulkan-headers
 	makedepends = vulkan-memory-allocator
-	makedepends = wuffs-lib
 	makedepends = zmij
 	depends = angle
 	depends = cpptrace
@@ -58,6 +57,7 @@ pkgbase = ladybird
 	depends = libavcodec.so=63-64
 	depends = libswresample.so=7-64
 	depends = libskia.so
+	depends = libwuffs.so
 	options = !lto
 	options = debug
 	options = !buildflags
@@ -67,9 +67,11 @@ pkgbase = ladybird
 	source = gcc-build.patch
 	source = arch-dependencies.patch
 	source = mimalloc-3.patch
+	source = shared-wuffs.patch
 	sha256sums = SKIP
 	sha256sums = 4065634ed192973510df368f9148a19fbf4f2ebd1d7681c53163fa6f70f0412d
 	sha256sums = 1b6fda14b87f0e0c0050281e92c1491487315bbf725f6bd5e0ed7052efe3814e
 	sha256sums = bb6932ddc20c0e10e74069b7598e1c7b2a00e9a6ca5cc85ec4f4ff717eb20981
+	sha256sums = bdf6c0ac1eef51e9759c4d4d1ca2e44f78a48a7e301656202d29bb72e3c8dea4
 
 pkgname = ladybird
