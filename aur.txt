@@ -37,7 +37,6 @@ angle
 skia-static
 zmij
 vulkan-memory-allocator
-wuffs
 aacs-keydb-daily
 android-emulator
 android-sdk-platform-tools

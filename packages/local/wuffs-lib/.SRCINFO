@@ -1,0 +1,21 @@
+pkgbase = wuffs-lib
+	pkgdesc = Memory-safe decoding library for untrusted file formats
+	pkgver = 0.3.6
+	pkgrel = 2
+	url = https://github.com/google/wuffs
+	arch = x86_64
+	license = Apache-2.0
+	depends = glibc
+	optdepends = python-pywuffs: Python bindings
+	provides = libwuffs.so
+	provides = libwuffs.a
+	options = !lto
+	options = staticlibs
+	source = wuffs-lib-0.3.6-wuffs-v0.3.c::https://raw.githubusercontent.com/google/wuffs/v0.3.6/release/c/wuffs-v0.3.c
+	source = wuffs-lib-0.3.6-README.md::https://raw.githubusercontent.com/google/wuffs/v0.3.6/release/c/README.md
+	source = wuffs-lib-0.3.6-LICENSE::https://raw.githubusercontent.com/google/wuffs/v0.3.6/LICENSE
+	sha256sums = 8295f8cc851c6bc8bf6bd1720623372c6983a8c6dbd2875c5aace259d4b3c5d3
+	sha256sums = bb28889a02c5d89edf6544ded21495462d1f998f8ffa5d095f53ca5db29e2937
+	sha256sums = 0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594
+
+pkgname = wuffs-lib

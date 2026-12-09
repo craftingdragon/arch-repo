@@ -1,0 +1,36 @@
+# Maintainer: craftingDragon7 <info@craftingdragon.ch>
+
+pkgname=wuffs-lang
+pkgver=0.3.6
+pkgrel=2
+pkgdesc='Compiler and tools for the Wuffs programming language'
+arch=(x86_64)
+url='https://github.com/google/wuffs'
+license=(Apache-2.0)
+depends=(glibc liblz4.so libz.so libzstd.so)
+makedepends=(go)
+provides=("dumbindent=$pkgver" "ractool=$pkgver" "wuffs=$pkgver" "wuffs-c=$pkgver" "wuffsfmt=$pkgver" "wuffs-docs=$pkgver")
+conflicts=(wuffs-docs)
+replaces=(wuffs-docs)
+source=("wuffs-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('e669099e0f67123efa1d24f88f4ec26ef9875bc7d8957e0d4d9df9803ff5c039')
+
+build() {
+  cd "wuffs-$pkgver"
+  mkdir -p build/bin
+
+  # The command packages use only the standard library and this module.
+  sed -n '/^module /p; /^go /p' go.mod > build/tools.mod
+  GOPROXY=off CGO_ENABLED=1 CGO_CPPFLAGS="$CPPFLAGS" CGO_CFLAGS="$CFLAGS" \
+    go build -mod=readonly -modfile=build/tools.mod -trimpath -buildvcs=false \
+    -buildmode=pie -ldflags="-linkmode=external -extldflags '$LDFLAGS'" \
+    -o build/bin/ ./cmd/...
+}
+
+package() {
+  cd "wuffs-$pkgver"
+  install -Dm755 -t "$pkgdir/usr/bin" build/bin/{dumbindent,ractool,wuffs,wuffs-c,wuffsfmt}
+  install -Dm644 -t "$pkgdir/usr/share/doc/wuffs" AUTHORS CONTRIBUTORS ./*.md
+  cp -r doc "$pkgdir/usr/share/doc/wuffs/"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

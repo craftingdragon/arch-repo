@@ -1,0 +1,45 @@
+pkgbase = skia
+	pkgdesc = 2D graphics library for text, shapes and images
+	pkgver = 159
+	pkgrel = 2
+	url = https://skia.org/
+	arch = x86_64
+	license = BSD-3-Clause AND Apache-2.0 AND MIT AND LicenseRef-Adobe-DNG-SDK
+	makedepends = clang
+	makedepends = gn
+	makedepends = libx11
+	makedepends = ninja
+	makedepends = patchelf
+	makedepends = python
+	makedepends = vulkan-memory-allocator
+	makedepends = wuffs-lib>=0.3.6-2
+	depends = expat
+	depends = fontconfig
+	depends = freetype2
+	depends = glibc
+	depends = harfbuzz
+	depends = libgcc
+	depends = libglvnd
+	depends = libjpeg-turbo
+	depends = libpng
+	depends = libstdc++
+	depends = libwebp
+	depends = vulkan-headers
+	depends = zlib
+	depends = libwuffs.so=0.3-64
+	provides = libskia.so
+	noextract = skia-0426edc17189413179d678b2cb18ba27d97a364b.tar.gz
+	noextract = skia-159-2-dng_sdk.tar.gz
+	noextract = skia-159-2-piex.tar.gz
+	options = !debug
+	options = !lto
+	source = skia-0426edc17189413179d678b2cb18ba27d97a364b.tar.gz::https://skia.googlesource.com/skia/+archive/0426edc17189413179d678b2cb18ba27d97a364b.tar.gz
+	source = skia-159-2-dng_sdk.tar.gz::https://android.googlesource.com/platform/external/dng_sdk/+archive/dbe0a676450d9b8c71bf00688bb306409b779e90.tar.gz
+	source = skia-159-2-piex.tar.gz::https://android.googlesource.com/platform/external/piex/+archive/bb217acdca1cc0c16b704669dd6f91a1b509c406.tar.gz
+	source = system-dependencies.patch
+	sha256sums = 471447119e201cf98fde4eb660d7dbdcfde8deb7651a8c94d36d57f0cd0c4924
+	sha256sums = 4a1981087ea49da2d483d155fcddffc12f3397a6bdad14b95edc9a9268842224
+	sha256sums = b7393d9ab1d1e9e189ae120b16659a65f7cbd5c0141ee695a6f7ed0f064f8679
+	sha256sums = 372a69f2ae900c1cf6d43a72be416d503113d15ca700723d371d9fb9a0667ec0
+
+pkgname = skia

@@ -1,0 +1,99 @@
+# Maintainer: craftingDragon7 <info@craftingdragon.ch>
+# Contributor: AscendLiu <ascendliu@qq.com>
+# Contributor: Ali Mohammad Pur <totally@fakegmail.ch>
+# Contributor: Michał Wojdyła <micwoj9292 at gmail dot com>
+# Contributor: Fredrick R. Brennan <copypaste@kittens.ph>
+# Contributor: nyorain <nyorain at gmail dot com>
+
+pkgname=skia
+pkgver=159
+pkgrel=2
+pkgdesc='2D graphics library for text, shapes and images'
+arch=(x86_64)
+url='https://skia.org/'
+license=('BSD-3-Clause AND Apache-2.0 AND MIT AND LicenseRef-Adobe-DNG-SDK')
+depends=(expat fontconfig freetype2 glibc harfbuzz libgcc libglvnd libjpeg-turbo libpng libstdc++ libwebp vulkan-headers zlib 'libwuffs.so=0.3-64')
+makedepends=(clang gn libx11 ninja patchelf python vulkan-memory-allocator 'wuffs-lib>=0.3.6-2')
+provides=('libskia.so')
+options=(!debug !lto)
+
+# Skia's chrome/m159_8154_58 branch at the Chrome 159.0.8154.58 Linux release.
+_commit=0426edc17189413179d678b2cb18ba27d97a364b
+# External revisions are from this Skia commit's DEPS file.
+source=(
+  "skia-$_commit.tar.gz::https://skia.googlesource.com/skia/+archive/$_commit.tar.gz"
+  "skia-$pkgver-$pkgrel-dng_sdk.tar.gz::https://android.googlesource.com/platform/external/dng_sdk/+archive/dbe0a676450d9b8c71bf00688bb306409b779e90.tar.gz"
+  "skia-$pkgver-$pkgrel-piex.tar.gz::https://android.googlesource.com/platform/external/piex/+archive/bb217acdca1cc0c16b704669dd6f91a1b509c406.tar.gz"
+  'system-dependencies.patch'
+)
+noextract=("${source[@]:0:3}")
+noextract=("${noextract[@]%%::*}")
+sha256sums=(
+  '471447119e201cf98fde4eb660d7dbdcfde8deb7651a8c94d36d57f0cd0c4924'
+  '4a1981087ea49da2d483d155fcddffc12f3397a6bdad14b95edc9a9268842224'
+  'b7393d9ab1d1e9e189ae120b16659a65f7cbd5c0141ee695a6f7ed0f064f8679'
+  '372a69f2ae900c1cf6d43a72be416d503113d15ca700723d371d9fb9a0667ec0'
+)
+
+prepare() {
+  mkdir -p skia
+  bsdtar -xf "skia-$_commit.tar.gz" -C skia
+  cd skia
+
+  local external destination
+  for external in dng_sdk piex; do
+    destination="third_party/externals/$external"
+    mkdir -p "$destination"
+    bsdtar -xf "$srcdir/skia-$pkgver-$pkgrel-$external.tar.gz" -C "$destination"
+  done
+  patch -Np1 -i "$srcdir/system-dependencies.patch"
+}
+
+build() {
+  cd skia
+
+  # Export skcms alongside the shared Skia API.
+  gn gen out/Release --args='
+    cc="clang"
+    cxx="clang++"
+    is_official_build=true
+    is_component_build=true
+    skia_use_partition_alloc=false
+    skia_use_perfetto=false
+    skia_use_vulkan=true
+    extra_cflags=["-DSKCMS_DLL"]
+    extra_ldflags=["-Wl,-z,now"]
+  '
+  ninja -C out/Release skia
+}
+
+package() {
+  cd skia
+
+  local library="$pkgdir/usr/lib/libskia.so.$pkgver"
+  install -Dm755 out/Release/libskia.so "$library"
+  patchelf --set-soname "libskia.so.$pkgver" "$library"
+  ln -s "libskia.so.$pkgver" "$pkgdir/usr/lib/libskia.so"
+  find include modules src -path include/third_party/vulkan -prune \
+    -o -type f -name '*.h' \
+    -exec install -Dm644 '{}' "$pkgdir/usr/include/skia/{}" \;
+
+  install -d "$pkgdir/usr/lib/pkgconfig"
+  cat > "$pkgdir/usr/lib/pkgconfig/skia.pc" <<PC
+prefix=/usr
+libdir=\${prefix}/lib
+includedir=\${prefix}/include/skia
+
+Name: Skia
+Description: Skia 2D graphics library
+Version: $pkgver
+Libs: -L\${libdir} -lskia
+Cflags: -I\${includedir} -I\${includedir}/include -DSKIA_DLL -DSKCMS_DLL -DSK_GANESH -DSK_GL -DSK_VULKAN -DSK_R32_SHIFT=16 -DSK_ENABLE_YUVA_PACKED_422 -DSK_ENABLE_PRECOMPILE -DSK_DISABLE_TRACING
+PC
+
+  local licenses="$pkgdir/usr/share/licenses/$pkgname"
+  install -Dm644 LICENSE "$licenses/LICENSE"
+  install -Dm644 -t "$licenses/dng_sdk" third_party/externals/dng_sdk/{LICENSE,LICENSE.source_code,LICENSE.technology,NOTICE}
+  install -Dm644 -t "$licenses/piex" third_party/externals/piex/{LICENSE,NOTICE}
+  install -Dm644 /usr/share/licenses/vulkan-memory-allocator/LICENSE.txt "$licenses/vma/LICENSE.txt"
+}

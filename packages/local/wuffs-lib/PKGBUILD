@@ -1,0 +1,92 @@
+# Maintainer: craftingDragon7 <info@craftingdragon.ch>
+
+pkgname=wuffs-lib
+pkgver=0.3.6
+pkgrel=2
+pkgdesc='Memory-safe decoding library for untrusted file formats'
+arch=(x86_64)
+url='https://github.com/google/wuffs'
+license=(Apache-2.0)
+depends=(glibc)
+provides=(libwuffs.so libwuffs.a)
+optdepends=('python-pywuffs: Python bindings')
+options=(!lto staticlibs)
+
+_snapshot="wuffs-v${pkgver%.*}.c"
+_soname="libwuffs.so.${pkgver%.*}"
+_release="https://raw.githubusercontent.com/google/wuffs/v$pkgver"
+source=(
+  "$pkgname-$pkgver-$_snapshot::$_release/release/c/$_snapshot"
+  "$pkgname-$pkgver-README.md::$_release/release/c/README.md"
+  "$pkgname-$pkgver-LICENSE::$_release/LICENSE"
+)
+sha256sums=(
+  '8295f8cc851c6bc8bf6bd1720623372c6983a8c6dbd2875c5aace259d4b3c5d3'
+  'bb28889a02c5d89edf6544ded21495462d1f998f8ffa5d095f53ca5db29e2937'
+  '0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594'
+)
+
+prepare() {
+  ln -sfn "$pkgname-$pkgver-$_snapshot" "$_snapshot"
+}
+
+build() {
+  mkdir -p build
+
+  # Build both libraries from the same stable snapshot that consumers include.
+  ${CC:-cc} $CPPFLAGS $CFLAGS -std=c11 -fPIC -DWUFFS_IMPLEMENTATION \
+    -c "$_snapshot" -o build/wuffs.o
+  ${CC:-cc} $LDFLAGS -shared -Wl,-z,defs,-soname,"$_soname" \
+    -o "build/$_soname" build/wuffs.o
+  ar rcs build/libwuffs.a build/wuffs.o
+  ln -sfn "$_soname" build/libwuffs.so
+}
+
+check() {
+  # A mismatched snapshot can link but fail when the first decoder initializes.
+  cat > build/check.c <<EOF_CHECK
+#include <stdio.h>
+#include <stdlib.h>
+#include "$_snapshot"
+
+int main(void) {
+  size_t size = sizeof__wuffs_gif__decoder();
+  wuffs_gif__decoder* decoder = malloc(size);
+  if (!decoder) {
+    return 1;
+  }
+  wuffs_base__status status = wuffs_gif__decoder__initialize(decoder, size, WUFFS_VERSION, 0);
+  if (status.repr) {
+    fprintf(stderr, "%s\\n", status.repr);
+  }
+  free(decoder);
+  return status.repr != NULL;
+}
+EOF_CHECK
+  ${CC:-cc} $CPPFLAGS $CFLAGS $LDFLAGS -I. build/check.c -Lbuild -lwuffs -o build/check-shared
+  LD_LIBRARY_PATH="$PWD/build" build/check-shared
+  ${CC:-cc} $CPPFLAGS $CFLAGS $LDFLAGS -I. build/check.c build/libwuffs.a -o build/check-static
+  build/check-static
+}
+
+package() {
+  install -Dm644 "$_snapshot" "$pkgdir/usr/include/wuffs/$_snapshot"
+  ln -s "wuffs/$_snapshot" "$pkgdir/usr/include/$_snapshot"
+  install -Dm755 "build/$_soname" "$pkgdir/usr/lib/$_soname"
+  ln -s "$_soname" "$pkgdir/usr/lib/libwuffs.so"
+  install -Dm644 build/libwuffs.a "$pkgdir/usr/lib/libwuffs.a"
+  install -Dm644 "$pkgname-$pkgver-README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 "$pkgname-$pkgver-LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -d "$pkgdir/usr/lib/pkgconfig"
+  cat > "$pkgdir/usr/lib/pkgconfig/wuffs.pc" <<EOF_PC
+prefix=/usr
+libdir=\${prefix}/lib
+includedir=\${prefix}/include/wuffs
+
+Name: Wuffs
+Description: Memory-safe decoding library for untrusted file formats
+Version: $pkgver
+Libs: -L\${libdir} -lwuffs
+Cflags: -I\${includedir}
+EOF_PC
+}

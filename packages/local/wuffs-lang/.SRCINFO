@@ -1,0 +1,24 @@
+pkgbase = wuffs-lang
+	pkgdesc = Compiler and tools for the Wuffs programming language
+	pkgver = 0.3.6
+	pkgrel = 2
+	url = https://github.com/google/wuffs
+	arch = x86_64
+	license = Apache-2.0
+	makedepends = go
+	depends = glibc
+	depends = liblz4.so
+	depends = libz.so
+	depends = libzstd.so
+	provides = dumbindent=0.3.6
+	provides = ractool=0.3.6
+	provides = wuffs=0.3.6
+	provides = wuffs-c=0.3.6
+	provides = wuffsfmt=0.3.6
+	provides = wuffs-docs=0.3.6
+	conflicts = wuffs-docs
+	replaces = wuffs-docs
+	source = wuffs-0.3.6.tar.gz::https://github.com/google/wuffs/archive/refs/tags/v0.3.6.tar.gz
+	sha256sums = e669099e0f67123efa1d24f88f4ec26ef9875bc7d8957e0d4d9df9803ff5c039
+
+pkgname = wuffs-lang

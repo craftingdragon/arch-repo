@@ -5,7 +5,7 @@
 
 pkgname=ladybird
 epoch=1
-pkgver=2026.49.2
+pkgver=2026.50.0
 pkgrel=1
 pkgdesc='Truly independent web browser'
 arch=(x86_64)
@@ -19,10 +19,11 @@ depends=(
   ttf-liberation vulkan-icd-loader wayland xcb-util-wm zlib
   # Ladybird loads these FFmpeg SONAMEs at runtime, outside makepkg's ELF dependency scan.
   'libavcodec.so=63-64' 'libswresample.so=7-64'
+  libskia.so
 )
 makedepends=(
   cargo cmake fast_float git glslang ladybird-llvm-libc
-  'ladybird-pdfjs>=6.5.438-2' lld ninja python skia-static vulkan-headers
+  'ladybird-pdfjs>=6.5.438-2' lld ninja python vulkan-headers
   vulkan-memory-allocator wuffs-lib zmij
 )
 options=('!lto' 'debug' '!buildflags' '!staticlibs' '!emptydirs')
@@ -35,7 +36,7 @@ source=(
 sha256sums=(
   'SKIP'
   '4065634ed192973510df368f9148a19fbf4f2ebd1d7681c53163fa6f70f0412d'
-  '657261329c007a070344d1a631e990be5bfa83f19f0bcbdaf92e7dc35cd7d395'
+  '1b6fda14b87f0e0c0050281e92c1491487315bbf725f6bd5e0ed7052efe3814e'
   'bb6932ddc20c0e10e74069b7598e1c7b2a00e9a6ca5cc85ec4f4ff717eb20981'
 )
 
@@ -96,7 +97,7 @@ package() {
   local license_dir="${pkgdir}/usr/share/licenses/${pkgname}"
   install -Dm644 ladybird/LICENSE -t "$license_dir"
   local dependency
-  for dependency in ladybird-llvm-libc ladybird-pdfjs skia-static wuffs-lib zmij; do
+  for dependency in ladybird-llvm-libc ladybird-pdfjs wuffs-lib zmij; do
     install -Dm644 -t "$license_dir/$dependency" /usr/share/licenses/"$dependency"/LICENSE*
   done
 }
