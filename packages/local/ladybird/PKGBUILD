@@ -6,7 +6,7 @@
 pkgname=ladybird
 epoch=1
 pkgver=2026.50.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Truly independent web browser'
 arch=(x86_64)
 url='https://github.com/LadybirdBrowser/ladybird'
@@ -33,6 +33,7 @@ source=(
   'arch-dependencies.patch'
   'mimalloc-3.patch'
   'shared-wuffs.patch'
+  'system-paths.patch'
 )
 sha256sums=(
   'SKIP'
@@ -40,6 +41,7 @@ sha256sums=(
   '1b6fda14b87f0e0c0050281e92c1491487315bbf725f6bd5e0ed7052efe3814e'
   'bb6932ddc20c0e10e74069b7598e1c7b2a00e9a6ca5cc85ec4f4ff717eb20981'
   'bdf6c0ac1eef51e9759c4d4d1ca2e44f78a48a7e301656202d29bb72e3c8dea4'
+  '7c5f2be0f84705791fe99679d489cf91aaafd01b84f5b5d1a6879fb104f8fae4'
 )
 
 prepare() {
@@ -76,11 +78,14 @@ build() {
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_C_FLAGS=-g1 \
     -DCMAKE_CXX_FLAGS=-g1 \
-    -DCMAKE_INSTALL_PREFIX=/opt/ladybird \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBEXECDIR=lib/ladybird \
     -DCMAKE_INSTALL_RPATH=/opt/angle/usr/lib \
+    -DENABLE_INSTALL_FREEDESKTOP_FILES=ON \
     -DENABLE_INSTALL_HEADERS=OFF \
     -DLADYBIRD_BASELINE_CPU_TARGET=ON \
     -DLADYBIRD_ENABLE_LTO=OFF \
+    -DLADYBIRD_RESOURCE_SUBDIR=ladybird \
     -DLADYBIRD_VERSION="${pkgver}" \
     -DPDFJS_DIR="$srcdir/pdfjs"
 
@@ -91,15 +96,17 @@ package() {
   cd "${srcdir}"
 
   local _component
-  for _component in ladybird_Runtime ladybird_SystemIntegration js wasm; do
+  for _component in ladybird_Runtime ladybird_Freedesktop js wasm; do
     DESTDIR="${pkgdir}" cmake --install build --component "${_component}"
   done
 
+  local resource_dir="${pkgdir}/usr/share/ladybird"
   # Identify the install as a native package for Ladybird's update checker.
-  printf '%s\n' pacman > "${pkgdir}/opt/ladybird/share/Lagom/package-format"
+  printf '%s\n' pacman > "$resource_dir/package-format"
+  mv "${pkgdir}/usr/COMMIT" "$resource_dir/COMMIT"
 
-  ln -s /opt/ladybird/bin/js "${pkgdir}/usr/bin/js"
-  ln -s /opt/ladybird/bin/wasm "${pkgdir}/usr/bin/wasm"
+  sed -i 's|^Exec=ladybird$|Exec=/usr/bin/ladybird|' \
+    "${pkgdir}/usr/share/dbus-1/services/org.ladybird.Ladybird.service"
 
   find "$pkgdir" -name '*.a' -delete
   find "$pkgdir" -name '*.cmake' -delete

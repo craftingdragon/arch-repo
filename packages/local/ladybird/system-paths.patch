@@ -1,0 +1,295 @@
+diff --git a/Libraries/LibSandbox/CMakeLists.txt b/Libraries/LibSandbox/CMakeLists.txt
+--- a/Libraries/LibSandbox/CMakeLists.txt
++++ b/Libraries/LibSandbox/CMakeLists.txt
+@@ -23,6 +23,10 @@
+
+ target_link_libraries(LibSandbox PRIVATE LibCore)
+
++if (LINUX AND CMAKE_INSTALL_LIBEXECDIR STREQUAL "lib/ladybird")
++    target_compile_definitions(LibSandbox PRIVATE LADYBIRD_SYSTEM_HELPER_DIR="/${CMAKE_INSTALL_LIBEXECDIR}")
++endif()
++
+ if (WIN32)
+     # What a new process is passed is only reachable through what ntdll exports.
+     target_link_libraries(LibSandbox PRIVATE ntdll.dll)
+diff --git a/Libraries/LibSandbox/Sandbox.cpp b/Libraries/LibSandbox/Sandbox.cpp
+--- a/Libraries/LibSandbox/Sandbox.cpp
++++ b/Libraries/LibSandbox/Sandbox.cpp
+@@ -13,6 +13,7 @@
+ #    include <AK/LexicalPath.h>
+ #    include <AK/ScopeGuard.h>
+ #    include <AK/Vector.h>
++#    include <LibCore/System.h>
+ #    include <LibSandbox/FileBroker.h>
+ #    include <dirent.h>
+ #    include <errno.h>
+@@ -121,6 +122,35 @@
+
+     TRY(paths.try_append({ move(path_bytes), access, is_directory }));
+     return {};
++}
++
++ErrorOr<void> add_helper_symbolization_paths(Vector<PathRule>& paths)
++{
++    auto executable_path = TRY(Core::System::current_executable_path());
++    auto executable_directory = LexicalPath::dirname(executable_path);
++    TRY(add_path_if_exists(paths, executable_path, PathRule::Access::ReadOnly));
++    TRY(add_path_if_exists(paths, "/proc/self"sv, PathRule::Access::ReadOnly));
++
++#ifdef LADYBIRD_SYSTEM_HELPER_DIR
++    constexpr StringView system_helper_directory { LADYBIRD_SYSTEM_HELPER_DIR, sizeof(LADYBIRD_SYSTEM_HELPER_DIR) - 1 };
++    if (executable_directory.view().ends_with(system_helper_directory)) {
++        // Symbolize the loaded ELF objects without granting access to all of /usr/lib.
++        Vector<ByteString> loaded_libraries;
++        dl_iterate_phdr([](dl_phdr_info* info, size_t, void* data) {
++            auto& libraries = *static_cast<Vector<ByteString>*>(data);
++            if (info->dlpi_name[0] == '/')
++                libraries.append(ByteString(info->dlpi_name));
++            return 0;
++        }, &loaded_libraries);
++        for (auto const& library : loaded_libraries)
++            TRY(add_path_if_exists(paths, library, PathRule::Access::ReadOnly));
++        return {};
++    }
++#endif
++
++    auto build_root = LexicalPath::dirname(executable_directory);
++    TRY(add_path_if_exists(paths, LexicalPath::join(build_root, "lib"sv).string(), PathRule::Access::ReadOnly));
++    return add_loaded_library_directories(paths, build_root);
+ }
+
+ ErrorOr<void> add_loaded_library_directories(Vector<PathRule>& paths, Optional<StringView> root)
+diff --git a/Libraries/LibSandbox/Sandbox.h b/Libraries/LibSandbox/Sandbox.h
+--- a/Libraries/LibSandbox/Sandbox.h
++++ b/Libraries/LibSandbox/Sandbox.h
+@@ -62,6 +62,7 @@
+ #if defined(AK_OS_LINUX)
+ [[nodiscard]] ErrorOr<void> add_path_if_exists(Vector<PathRule>& paths, StringView path, PathRule::Access);
+ [[nodiscard]] ErrorOr<void> add_loaded_library_directories(Vector<PathRule>& paths, Optional<StringView> root = {});
++[[nodiscard]] ErrorOr<void> add_helper_symbolization_paths(Vector<PathRule>& paths);
+ [[nodiscard]] ErrorOr<void> restrict_filesystem(ReadonlySpan<PathRule> = {});
+ // Whether restrict_filesystem() also kept this process from signalling any process outside its own tree.
+ [[nodiscard]] bool signals_stay_within_the_process_tree();
+diff --git a/Libraries/LibWebCommon/CMakeLists.txt b/Libraries/LibWebCommon/CMakeLists.txt
+--- a/Libraries/LibWebCommon/CMakeLists.txt
++++ b/Libraries/LibWebCommon/CMakeLists.txt
+@@ -181,8 +181,9 @@
+     ../../Services/WebContent/WebUIServerEndpoint.h
+ )
+
+-if (NOT APPLE AND NOT CMAKE_INSTALL_LIBEXECDIR STREQUAL "libexec")
+-    set_source_files_properties(WebView/Utilities.cpp PROPERTIES COMPILE_DEFINITIONS LADYBIRD_LIBEXECDIR="${CMAKE_INSTALL_LIBEXECDIR}")
++if (NOT APPLE)
++    set_source_files_properties(WebView/Utilities.cpp PROPERTIES COMPILE_DEFINITIONS
++        "LADYBIRD_LIBEXECDIR=\"${CMAKE_INSTALL_LIBEXECDIR}\";LADYBIRD_RESOURCE_PATH=\"${LADYBIRD_RESOURCE_PATH}\"")
+ endif()
+
+ ladybird_lib(LibWebCommon webcommon EXPLICIT_SYMBOL_EXPORT)
+diff --git a/Libraries/LibWebCommon/WebView/Utilities.cpp b/Libraries/LibWebCommon/WebView/Utilities.cpp
+--- a/Libraries/LibWebCommon/WebView/Utilities.cpp
++++ b/Libraries/LibWebCommon/WebView/Utilities.cpp
+@@ -79,7 +79,7 @@
+ #ifdef AK_OS_MACOS
+         return LexicalPath(app_dir).parent().append("Resources"sv).string();
+ #else
+-        return find_prefix(LexicalPath(app_dir)).append("share/Lagom"sv).string();
++        return find_prefix(LexicalPath(app_dir)).append(STRINGIFY(LADYBIRD_RESOURCE_PATH)).string();
+ #endif
+     }();
+
+diff --git a/Meta/CMake/lagom_install_options.cmake b/Meta/CMake/lagom_install_options.cmake
+--- a/Meta/CMake/lagom_install_options.cmake
++++ b/Meta/CMake/lagom_install_options.cmake
+@@ -1,6 +1,9 @@
+ include_guard()
+
+ include(GNUInstallDirs) # make sure to include before we mess w/RPATH
++
++set(LADYBIRD_RESOURCE_SUBDIR "Lagom" CACHE STRING "Ladybird resource subdirectory under the data directory")
++set(LADYBIRD_RESOURCE_PATH "${CMAKE_INSTALL_DATADIR}/${LADYBIRD_RESOURCE_SUBDIR}")
+
+ # Handle multi-config generators (e.g. MSVC, Xcode, Ninja Multi-Config)
+ get_property(is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+diff --git a/Meta/CMake/packaging.cmake b/Meta/CMake/packaging.cmake
+--- a/Meta/CMake/packaging.cmake
++++ b/Meta/CMake/packaging.cmake
+@@ -30,7 +30,7 @@
+     "Ladybird is a truly independent web browser, using a novel engine based on web standards.")
+ set(CPACK_PROJECT_CONFIG_FILE "${CMAKE_CURRENT_LIST_DIR}/cpack_project_config.cmake")
+ set(CPACK_LADYBIRD_PACKAGE_INSTALL_PREFIX "${LADYBIRD_PACKAGE_INSTALL_PREFIX}")
+-set(CPACK_LADYBIRD_RESOURCE_DIRECTORY "${CMAKE_INSTALL_DATADIR}/Lagom")
++set(CPACK_LADYBIRD_RESOURCE_DIRECTORY "${LADYBIRD_RESOURCE_PATH}")
+ set(CPACK_LADYBIRD_EXECUTABLE_DIRECTORY "${CMAKE_INSTALL_BINDIR}")
+ get_property(CPACK_LADYBIRD_WINDOWS_ICON GLOBAL PROPERTY LADYBIRD_WINDOWS_ICON)
+ get_property(CPACK_LADYBIRD_MUTEX_HELD_WHILE_RUNNING GLOBAL PROPERTY LADYBIRD_MUTEX_HELD_WHILE_RUNNING)
+diff --git a/Services/AudioServer/SandboxLinux.cpp b/Services/AudioServer/SandboxLinux.cpp
+--- a/Services/AudioServer/SandboxLinux.cpp
++++ b/Services/AudioServer/SandboxLinux.cpp
+@@ -8,7 +8,6 @@
+ #include <AudioServer/Sandbox.h>
+ #include <LibCore/Directory.h>
+ #include <LibCore/StandardPaths.h>
+-#include <LibCore/System.h>
+ #include <LibSandbox/Sandbox.h>
+ #include <LibSandbox/Seccomp.h>
+
+@@ -19,15 +18,8 @@
+     TRY(Sandbox::install_no_new_privileges());
+     TRY(Sandbox::configure_runtime());
+
+-    auto executable_path = TRY(Core::System::current_executable_path());
+-    auto build_root = LexicalPath::dirname(LexicalPath::dirname(executable_path));
+-
+     Vector<Sandbox::PathRule> paths;
+-    // cpptrace opens loaded ELF objects when symbolizing in-process stack traces.
+-    TRY(Sandbox::add_path_if_exists(paths, executable_path, Sandbox::PathRule::Access::ReadOnly));
+-    TRY(Sandbox::add_path_if_exists(paths, LexicalPath::join(build_root, "lib"sv).string(), Sandbox::PathRule::Access::ReadOnly));
+-    TRY(Sandbox::add_loaded_library_directories(paths, build_root));
+-    TRY(Sandbox::add_path_if_exists(paths, "/proc/self"sv, Sandbox::PathRule::Access::ReadOnly));
++    TRY(Sandbox::add_helper_symbolization_paths(paths));
+
+     // libpulse still keeps its cookie and runtime files in these, so they stay readable.
+     auto pulse_runtime_path = LexicalPath::join(TRY(Core::StandardPaths::runtime_directory()), "pulse"sv).string();
+diff --git a/Services/CameraServer/SandboxLinux.cpp b/Services/CameraServer/SandboxLinux.cpp
+--- a/Services/CameraServer/SandboxLinux.cpp
++++ b/Services/CameraServer/SandboxLinux.cpp
+@@ -7,7 +7,6 @@
+ #include <AK/LexicalPath.h>
+ #include <CameraServer/Sandbox.h>
+ #include <LibCore/StandardPaths.h>
+-#include <LibCore/System.h>
+ #include <LibSandbox/Sandbox.h>
+ #include <LibSandbox/Seccomp.h>
+
+@@ -18,16 +17,8 @@
+     TRY(Sandbox::install_no_new_privileges());
+     TRY(Sandbox::configure_runtime());
+
+-    auto executable_path = TRY(Core::System::current_executable_path());
+-    auto build_root = LexicalPath::dirname(LexicalPath::dirname(executable_path));
+-
+     Vector<Sandbox::PathRule> paths;
+-    // cpptrace opens loaded ELF objects when symbolizing in-process stack traces.
+-    TRY(Sandbox::add_path_if_exists(paths, executable_path, Sandbox::PathRule::Access::ReadOnly));
+-    TRY(Sandbox::add_path_if_exists(paths, LexicalPath::join(build_root, "lib"sv).string(), Sandbox::PathRule::Access::ReadOnly));
+-    // PipeWire's modules and plugins are among these: it loaded them before this, and looks for them again after.
+-    TRY(Sandbox::add_loaded_library_directories(paths, build_root));
+-    TRY(Sandbox::add_path_if_exists(paths, "/proc/self"sv, Sandbox::PathRule::Access::ReadOnly));
++    TRY(Sandbox::add_helper_symbolization_paths(paths));
+     // PipeWire's library reads its configuration whenever it is set up, which is once the sandbox is on.
+     for (auto directory : { "/usr/share/pipewire"sv, "/usr/local/share/pipewire"sv, "/etc/pipewire"sv })
+         TRY(Sandbox::add_path_if_exists(paths, directory, Sandbox::PathRule::Access::ReadOnly));
+diff --git a/Services/MediaServer/SandboxLinux.cpp b/Services/MediaServer/SandboxLinux.cpp
+--- a/Services/MediaServer/SandboxLinux.cpp
++++ b/Services/MediaServer/SandboxLinux.cpp
+@@ -4,8 +4,6 @@
+  * SPDX-License-Identifier: BSD-2-Clause
+  */
+
+-#include <AK/LexicalPath.h>
+-#include <LibCore/System.h>
+ #include <LibSandbox/Sandbox.h>
+ #include <LibSandbox/Seccomp.h>
+ #include <MediaServer/Sandbox.h>
+@@ -17,15 +15,8 @@
+     TRY(Sandbox::install_no_new_privileges());
+     TRY(Sandbox::configure_runtime());
+
+-    auto executable_path = TRY(Core::System::current_executable_path());
+-    auto build_root = LexicalPath::dirname(LexicalPath::dirname(executable_path));
+-
+     Vector<Sandbox::PathRule> paths;
+-    // cpptrace opens loaded ELF objects when symbolizing in-process stack traces.
+-    TRY(Sandbox::add_path_if_exists(paths, executable_path, Sandbox::PathRule::Access::ReadOnly));
+-    TRY(Sandbox::add_path_if_exists(paths, LexicalPath::join(build_root, "lib"sv).string(), Sandbox::PathRule::Access::ReadOnly));
+-    TRY(Sandbox::add_loaded_library_directories(paths, build_root));
+-    TRY(Sandbox::add_path_if_exists(paths, "/proc/self"sv, Sandbox::PathRule::Access::ReadOnly));
++    TRY(Sandbox::add_helper_symbolization_paths(paths));
+
+     TRY(Sandbox::restrict_filesystem(paths.span()));
+
+diff --git a/Services/RendererSandboxLinux.cpp b/Services/RendererSandboxLinux.cpp
+--- a/Services/RendererSandboxLinux.cpp
++++ b/Services/RendererSandboxLinux.cpp
+@@ -4,8 +4,6 @@
+  * SPDX-License-Identifier: BSD-2-Clause
+  */
+
+-#include <AK/LexicalPath.h>
+-#include <LibCore/System.h>
+ #include <LibSandbox/Sandbox.h>
+ #include <LibSandbox/Seccomp.h>
+ #include <LibWebView/Utilities.h>
+@@ -18,18 +16,11 @@
+     TRY(Sandbox::install_no_new_privileges());
+     TRY(Sandbox::configure_runtime());
+
+-    auto executable_path = TRY(Core::System::current_executable_path());
+-    auto build_root = LexicalPath::dirname(LexicalPath::dirname(executable_path));
+-
+     Vector<Sandbox::PathRule> paths;
+     auto shared_policy = sandbox_policy(WebView::s_ladybird_resource_root);
+     for (auto const& path : shared_policy.paths)
+         TRY(Sandbox::add_path_if_exists(paths, path.path, path.access));
+-    // cpptrace opens loaded ELF objects when symbolizing in-process stack traces.
+-    TRY(Sandbox::add_path_if_exists(paths, executable_path, Sandbox::PathRule::Access::ReadOnly));
+-    TRY(Sandbox::add_path_if_exists(paths, LexicalPath::join(build_root, "lib"sv).string(), Sandbox::PathRule::Access::ReadOnly));
+-    TRY(Sandbox::add_loaded_library_directories(paths, build_root));
+-    TRY(Sandbox::add_path_if_exists(paths, "/proc/self"sv, Sandbox::PathRule::Access::ReadOnly));
++    TRY(Sandbox::add_helper_symbolization_paths(paths));
+
+     TRY(Sandbox::restrict_filesystem(paths.span()));
+
+diff --git a/Services/VideoDecoderServer/SandboxLinux.cpp b/Services/VideoDecoderServer/SandboxLinux.cpp
+--- a/Services/VideoDecoderServer/SandboxLinux.cpp
++++ b/Services/VideoDecoderServer/SandboxLinux.cpp
+@@ -4,8 +4,6 @@
+  * SPDX-License-Identifier: BSD-2-Clause
+  */
+
+-#include <AK/LexicalPath.h>
+-#include <LibCore/System.h>
+ #include <LibSandbox/Sandbox.h>
+ #include <LibSandbox/Seccomp.h>
+ #include <VideoDecoderServer/Sandbox.h>
+@@ -17,15 +15,8 @@
+     TRY(Sandbox::install_no_new_privileges());
+     TRY(Sandbox::configure_runtime());
+
+-    auto executable_path = TRY(Core::System::current_executable_path());
+-    auto build_root = LexicalPath::dirname(LexicalPath::dirname(executable_path));
+-
+     Vector<Sandbox::PathRule> paths;
+-    // cpptrace opens loaded ELF objects when symbolizing in-process stack traces.
+-    TRY(Sandbox::add_path_if_exists(paths, executable_path, Sandbox::PathRule::Access::ReadOnly));
+-    TRY(Sandbox::add_path_if_exists(paths, LexicalPath::join(build_root, "lib"sv).string(), Sandbox::PathRule::Access::ReadOnly));
+-    TRY(Sandbox::add_loaded_library_directories(paths, build_root));
+-    TRY(Sandbox::add_path_if_exists(paths, "/proc/self"sv, Sandbox::PathRule::Access::ReadOnly));
++    TRY(Sandbox::add_helper_symbolization_paths(paths));
+     if (allow_gpu_driver)
+         TRY(Sandbox::add_gpu_driver_paths(paths));
+
+diff --git a/UI/CMakeLists.txt b/UI/CMakeLists.txt
+--- a/UI/CMakeLists.txt
++++ b/UI/CMakeLists.txt
+@@ -187,7 +187,7 @@
+     if (APPLE)
+         set(resource_base_dir "${LADYBIRD_BUNDLE_DIR}/Contents/Resources")
+     else()
+-        set(resource_base_dir "${CMAKE_BINARY_DIR}/${IN_BUILD_PREFIX}${CMAKE_INSTALL_DATADIR}/Lagom")
++        set(resource_base_dir "${CMAKE_BINARY_DIR}/${IN_BUILD_PREFIX}${LADYBIRD_RESOURCE_PATH}")
+     endif()
+
+     copy_resources_to_build(${resource_base_dir} ${target_name})
+diff --git a/UI/cmake/InstallRules.cmake b/UI/cmake/InstallRules.cmake
+--- a/UI/cmake/InstallRules.cmake
++++ b/UI/cmake/InstallRules.cmake
+@@ -320,7 +320,7 @@
+ )
+
+ if (NOT APPLE)
+-    install_ladybird_resources("${CMAKE_INSTALL_DATADIR}/Lagom" ladybird_Runtime)
++    install_ladybird_resources("${LADYBIRD_RESOURCE_PATH}" ladybird_Runtime)
+ endif()
+
+ if (ENABLE_INSTALL_FREEDESKTOP_FILES OR LINUX)
