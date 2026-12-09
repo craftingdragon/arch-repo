@@ -1,0 +1,22 @@
+pkgbase = dng-sdk
+	pkgdesc = Adobe Digital Negative SDK from the Android source tree
+	pkgver = 1.4.0.r20241021.dbe0a67
+	pkgrel = 1
+	url = https://android.googlesource.com/platform/external/dng_sdk
+	arch = x86_64
+	license = Apache-2.0 AND MIT AND LicenseRef-Adobe-DNG-SDK
+	makedepends = cmake
+	makedepends = git
+	makedepends = ninja
+	depends = glibc
+	depends = libgcc
+	depends = libstdc++
+	depends = libjpeg-turbo
+	depends = zlib
+	provides = libdng_sdk.so
+	source = dng_sdk::git+https://android.googlesource.com/platform/external/dng_sdk.git#commit=dbe0a676450d9b8c71bf00688bb306409b779e90
+	source = CMakeLists.txt
+	sha256sums = 4e197507ca034a28e4c4724a6120f05a7e1419482e84e08d6ae40cfb194f94b7
+	sha256sums = 351b1b85d9194bcde8832d792f988edb1d377dd5db8d266191743af9168a304c
+
+pkgname = dng-sdk

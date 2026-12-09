@@ -1,0 +1,33 @@
+# Maintainer: craftingDragon7 <info@craftingdragon.ch>
+
+pkgname=dng-sdk
+pkgver=1.4.0.r20241021.dbe0a67
+pkgrel=1
+pkgdesc='Adobe Digital Negative SDK from the Android source tree'
+arch=(x86_64)
+url='https://android.googlesource.com/platform/external/dng_sdk'
+license=('Apache-2.0 AND MIT AND LicenseRef-Adobe-DNG-SDK')
+depends=(glibc libgcc libstdc++ libjpeg-turbo zlib)
+makedepends=(cmake git ninja)
+provides=(libdng_sdk.so)
+_commit=dbe0a676450d9b8c71bf00688bb306409b779e90
+source=("dng_sdk::git+$url.git#commit=$_commit" 'CMakeLists.txt')
+sha256sums=(
+  '4e197507ca034a28e4c4724a6120f05a7e1419482e84e08d6ae40cfb194f94b7'
+  '351b1b85d9194bcde8832d792f988edb1d377dd5db8d266191743af9168a304c'
+)
+
+build() {
+  cmake -S "$srcdir" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DDNG_SDK_VERSION="$pkgver"
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" \
+    dng_sdk/{LICENSE,LICENSE.source_code,LICENSE.technology,NOTICE,PATENTS}
+}

@@ -1,0 +1,20 @@
+pkgbase = piex
+	pkgdesc = Extract embedded JPEG previews and metadata from camera RAW files
+	pkgver = 0.r20180309.bb217ac
+	pkgrel = 1
+	url = https://android.googlesource.com/platform/external/piex
+	arch = x86_64
+	license = Apache-2.0
+	makedepends = cmake
+	makedepends = git
+	makedepends = ninja
+	depends = glibc
+	depends = libgcc
+	depends = libstdc++
+	provides = libpiex.so
+	source = piex::git+https://android.googlesource.com/platform/external/piex.git#commit=bb217acdca1cc0c16b704669dd6f91a1b509c406
+	source = CMakeLists.txt
+	sha256sums = 48ebcdbd2fc18bb14247cb732f5c82d0228a80c363a74df3a65f5e3c0580431c
+	sha256sums = 536196cf4d68f2bdc15867280c289eb51792574240d2d09a440e553be1d53b2d
+
+pkgname = piex
