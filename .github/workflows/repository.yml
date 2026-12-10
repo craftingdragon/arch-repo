@@ -97,7 +97,7 @@ jobs:
             echo "directory=$RUNNER_TEMP/ladybird-ccache" >> "$GITHUB_OUTPUT"
           elif [[ "$GITHUB_EVENT_NAME" == push && "$BEFORE" =~ ^[a-f0-9]{40}$ && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
             changes=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" --jq '
-              [ .files[].filename | select(test("^packages/(local/(angle|ladybird(-libpng)?|llvm-libc-math-headers|skia|wuffs-lib)|aur/(vulkan-memory-allocator|zmij))/")) ] | length
+              [ .files[].filename | select(test("^packages/(local/(angle|ladybird|llvm-libc-math-headers|skia|wuffs-lib)|aur/(vulkan-memory-allocator|zmij))/")) ] | length
             ' 2>/dev/null) || changes=0
             if [[ "$changes" != 0 ]]; then
               echo "directory=$RUNNER_TEMP/ladybird-ccache" >> "$GITHUB_OUTPUT"
