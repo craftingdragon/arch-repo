@@ -2,8 +2,8 @@
 # Contributor: Ali Mohammad Pur <totally@fakegmail.ch>
 
 pkgname=('angle')
-pkgver=7258
-pkgrel=10
+pkgver=8154
+pkgrel=1
 pkgdesc="A conformant OpenGL ES implementation for Windows, Mac, Linux, iOS and Android."
 arch=('x86_64')
 url="https://chromium.googlesource.com/angle/angle"
@@ -14,13 +14,15 @@ makedepends=('clang' 'compiler-rt' 'git' 'gn' 'lld' 'ninja' 'patchelf' 'pciutils
              'spirv-headers' 'spirv-tools' 'vulkan-headers' 'vulkan-memory-allocator')
 provides=(angle)
 conflicts=(angle)
+# ANGLE revision pinned by Chromium 159.0.8154.58.
+_angle_commit=2ec7b6db14f29fe82a4e69f8037811717b9cd92f
 _zlib_commit=4028ebf8710ee39d2286cb0f847f9b95c59f84d8
 _zlib_source="https://chromium.googlesource.com/chromium/src/third_party/zlib/+/${_zlib_commit}"
 source=(
-    "git+$url#branch=chromium/$pkgver"
+    "angle::git+$url#commit=$_angle_commit"
     "angle.pc"
-    "vk.patch"
     "gclient_args.gni"
+    "system-gn.patch"
     "system-vulkan.patch"
     "system-zlib-jsoncpp.patch"
     "compression_utils_portable-${_zlib_commit}.cc.b64::${_zlib_source}/google/compression_utils_portable.cc?format=TEXT"
@@ -28,22 +30,22 @@ source=(
     "zlib-${_zlib_commit}-LICENSE.b64::${_zlib_source}/LICENSE?format=TEXT"
     "chromium-138.0.7204.49-LICENSE.b64::https://chromium.googlesource.com/chromium/src/+/refs/tags/138.0.7204.49/LICENSE?format=TEXT"
 
-    "build::git+https://chromium.googlesource.com/chromium/src/build.git#commit=169fcf699b64d2d5e75a391beaec8a7ad6e41a7f"
-    "testing::git+https://chromium.googlesource.com/chromium/src/testing#commit=0d5210a4b1978e7e2c6b8623c719dff0a0994a8f"
-    "abseil-cpp::git+https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp#commit=e3d58ba1a2a04f85225c3c04fa4603bb64399b2c"
+    "build::git+https://chromium.googlesource.com/chromium/src/build.git#commit=91db6a28b4f05dbd925eba020d4e76896e48d4a8"
+    "testing::git+https://chromium.googlesource.com/chromium/src/testing#commit=934f51864343473d0b2ba2346e4fa4d6e4ca83ac"
+    "abseil-cpp::git+https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp#commit=661da47592c61f085615ea0f96f442a215399688"
     "astc-encoder::git+https://chromium.googlesource.com/external/github.com/ARM-software/astc-encoder#commit=2319d9c4d4af53a7fc7c52985e264ce6e8a02a9b"
     "EGL-Registry::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/EGL-Registry#commit=7dea2ed79187cd13f76183c4b9100159b9e3e071"
-    "libdrm::git+https://chromium.googlesource.com/chromiumos/third_party/libdrm.git#commit=ad78bb591d02162d3b90890aa4d0a238b2a37cde"
-    "OpenGL-Registry::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/OpenGL-Registry#commit=200cea4030cb49d3e40677379e6368a5f0e8c27b"
-    "rapidjson::git+https://chromium.googlesource.com/external/github.com/Tencent/rapidjson#commit=781a4e667d84aeedbeb8184b7b62425ea66ec59f"
+    "libdrm::git+https://chromium.googlesource.com/chromiumos/third_party/libdrm.git#commit=e984d448b8b17aab853369e6c203e53719f46de1"
+    "OpenGL-Registry::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/OpenGL-Registry#commit=9cb90ca4902d588bef3c830fbb1da484893bd5fb"
+    "rapidjson::git+https://chromium.googlesource.com/external/github.com/Tencent/rapidjson#commit=297637bc0a0f00dc504dbc1a47ebdaa577f8ae19"
 )
 sha256sums=(
     'SKIP'
-    '08d6cd65339ecaf3fd336d27009395469387721059b85bb801250a1e18aa4f72'
-    'b49cb0dff61b9b4f3d4198ea3f0c1bc5fcb763bb01ec9b8b124b212921a39b8f'
+    'fb8fab85d103fa83edb38238852d737a515723e586cdd16f6f9dfb6287d0259d'
     '91abe3a404a2c61117083a41c65021c005d1398bdf0cc684400117549101daef'
-    '1ffe930f3e2ebbf2bbfec3d37d30b831baa74b31634a6b998d1ff481fc41a580'
-    '3be42247f7ab2553b612fda8ce6c4ff502e609d9fe91f7789e2264821dc59207'
+    'b7564a34e49c99d98b02a04611bafb3b7bd8898c192edeb48241800fd48057ea'
+    '5daae3ddfdc4841641ef9e6bbe1017ea2adee7dc872c9b455df445cd8f0b0eba'
+    'baf61f61a72e41a65fc5d2e7627b5041abeae4d5fa736fce9d4fd8cdb9b81a18'
     'a5c162b225693563ea2f63bffef49f13a1093339622597a43006c5e0c0a0a690'
     'fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4'
     'a933cce44298f130692ed93dd7820bb26de792251c4b4c4677bf746f4dd9492d'
@@ -58,6 +60,16 @@ sha256sums=(
     'SKIP'
 )
 
+_libraries=(
+    libEGL.so
+    libEGL_vulkan_secondaries.so
+    libGLESv1_CM.so
+    libGLESv2.so
+    libGLESv2_vulkan_secondaries.so
+    libGLESv2_with_capture.so
+    libfeature_support.so
+)
+
 prepare() {
     rm -fr angle/build; ln -s "${srcdir}/build" angle/build
     rm -fr angle/testing; ln -s "${srcdir}/testing" angle/testing
@@ -70,7 +82,7 @@ prepare() {
 
     cp gclient_args.gni angle/build/config
     cd angle
-    patch src/libANGLE/renderer/vulkan/vk_cache_utils.cpp <"$srcdir/vk.patch"
+    patch -Np1 -i "$srcdir/system-gn.patch"
     patch -Np1 -i "$srcdir/system-vulkan.patch"
     patch -Np1 -i "$srcdir/system-zlib-jsoncpp.patch"
 
@@ -113,12 +125,15 @@ GN
     clang_target="$(clang -print-target-triple)"
     # Chromium expects the resource directory and target triple of its bundled Clang.
     sed -i "s/x86_64-unknown-linux-gnu/$clang_target/" build/config/clang/BUILD.gn
+    # The Arch build uses libstdc++, so skip Chromium's libc++ modules.
+    sed -i 's/use_libcxx_modules = is_clang/use_libcxx_modules = false/' build/config/BUILDCONFIG.gn
     # Let makepkg collect source files and index the debug info in angle-debug.
     sed -i -e '/cflags += \[ "-ffile-compilation-dir=\." \]/d' \
            -e '/ldflags += \[ "-Wl,--gdb-index" \]/d' build/config/compiler/BUILD.gn
     gn gen out/Release --args="
         angle_build_tests=false
         angle_enable_abseil=true
+        angle_enable_perfetto=false
         angle_enable_renderdoc=false
         angle_enable_swiftshader=false
         angle_enable_vulkan=true
@@ -130,6 +145,8 @@ GN
         build_angle_deqp_tests=false
         build_with_chromium=false
         chrome_pgo_phase=0
+        enable_rust=false
+        enable_rust_cxx=false
         is_cfi=false
         is_component_build=false
         is_clang=true
@@ -145,12 +162,13 @@ GN
         use_safe_libstdcxx=true
         use_siso=false
         use_sysroot=false
+        use_system_libwayland=true
     "
 }
 
 build() {
     cd angle
-    ninja -C ./out/Release
+    ninja -C out/Release "${_libraries[@]}"
 }
 
 package() {
@@ -163,19 +181,10 @@ package() {
     install -D -m644 /usr/share/licenses/vulkan-memory-allocator/LICENSE.txt \
         "$pkgdir/usr/share/licenses/$pkgname/VulkanMemoryAllocator-LICENSE.txt"
 
-    # Library
-    libs=(
-	libEGL
-        libEGL_vulkan_secondaries
-        libGLESv1_CM
-        libGLESv2
-        libGLESv2_vulkan_secondaries
-        libGLESv2_with_capture
-        libfeature_support
-    )
-    for lib in "${libs[@]}"; do
-        patchelf --set-rpath "/opt/angle/usr/lib" "out/Release/$lib.so"
-        install -D -m644 "out/Release/$lib.so" "$pkgdir/opt/angle/usr/lib/$lib.so"
+    local lib
+    for lib in "${_libraries[@]}"; do
+        patchelf --set-rpath "/opt/angle/usr/lib" "out/Release/$lib"
+        install -D -m644 "out/Release/$lib" "$pkgdir/opt/angle/usr/lib/$lib"
     done
 
     # Headers

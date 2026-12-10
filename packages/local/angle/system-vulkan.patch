@@ -11,10 +11,10 @@ diff --git a/src/common/vulkan/BUILD.gn b/src/common/vulkan/BUILD.gn
          data_deps = [ "$angle_vulkan_loader_dir:libvulkan" ]
        } else {
 diff --git a/src/libANGLE/renderer/vulkan/BUILD.gn b/src/libANGLE/renderer/vulkan/BUILD.gn
-index 768d58c..e401d10 100644
+index 4eef711..0e4000d 100644
 --- a/src/libANGLE/renderer/vulkan/BUILD.gn
 +++ b/src/libANGLE/renderer/vulkan/BUILD.gn
-@@ -37,11 +37,7 @@ declare_args() {
+@@ -48,11 +48,7 @@ declare_args() {
  }
 
  angle_source_set("angle_vk_mem_alloc_wrapper") {
@@ -27,18 +27,8 @@ index 768d58c..e401d10 100644
    configs += [ "$angle_root:angle_no_cfi_unrelated_cast" ]
    sources = [
      "vk_mem_alloc_wrapper.cpp",
-@@ -50,7 +46,9 @@ angle_source_set("angle_vk_mem_alloc_wrapper") {
-   if (is_clang) {
-     cflags_cc = [
-       "-Wno-extra-semi-stmt",
-+      "-Wno-implicit-fallthrough",
-       "-Wno-missing-field-initializers",
-+      "-Wno-nullability-completeness",
-       "-Wno-suggest-destructor-override",
-       "-Wno-suggest-override",
-       "-Wno-inconsistent-missing-destructor-override",
 diff --git a/src/libANGLE/renderer/vulkan/vk_mem_alloc_wrapper.cpp b/src/libANGLE/renderer/vulkan/vk_mem_alloc_wrapper.cpp
-index 04485a1..505950d 100644
+index 76ab15f..e3ad98a 100644
 --- a/src/libANGLE/renderer/vulkan/vk_mem_alloc_wrapper.cpp
 +++ b/src/libANGLE/renderer/vulkan/vk_mem_alloc_wrapper.cpp
 @@ -9,6 +9,9 @@
@@ -51,11 +41,3 @@ index 04485a1..505950d 100644
  #include <vk_mem_alloc.h>
 
  namespace vma
-@@ -50,6 +53,7 @@ VkResult InitAllocator(VkPhysicalDevice physicalDevice,
-         funcs.vkBindBufferMemory2KHR                  = vkBindBufferMemory2;
-         funcs.vkBindImageMemory2KHR                   = vkBindImageMemory2;
-         funcs.vkGetPhysicalDeviceMemoryProperties2KHR = vkGetPhysicalDeviceMemoryProperties2;
-+        funcs.vkGetPhysicalDeviceProperties2KHR       = vkGetPhysicalDeviceProperties2;
-     }
-
-     VmaAllocatorCreateInfo allocatorInfo      = {};

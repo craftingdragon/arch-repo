@@ -1,0 +1,25 @@
+diff --git a/.gn b/.gn
+index 2284376..da4be45 100644
+--- a/.gn
++++ b/.gn
+@@ -14,7 +14,7 @@ import("//dotfile_settings.gni")
+ buildconfig = "//build/config/BUILDCONFIG.gn"
+
+ # The python interpreter to use by default.
+-script_executable = "//third_party/cpython3/host/bin/python3"
++script_executable = "/usr/bin/python3"
+
+ # These are the targets to check headers for by default. The files in targets
+ # matching these patterns (see "gn help label_pattern" for format) will have
+@@ -24,11 +24,6 @@ script_executable = "//third_party/cpython3/host/bin/python3"
+
+ # Exceptions to strict header include checking, which is enabled by default
+ # on all targets after crrev.com/c/8603473 / crbug.com/555455099.
+-check_includes_strict_exceptions = [
+-  {
+-    includer = "//*"
+-  },
+-]
+
+ # These are the list of GN files that run exec_script. This allowlist exists
+ # to force additional review for new uses of exec_script, which is strongly
