@@ -1,0 +1,31 @@
+diff --git a/src/libANGLE/renderer/gl/BUILD.gn b/src/libANGLE/renderer/gl/BUILD.gn
+--- a/src/libANGLE/renderer/gl/BUILD.gn
++++ b/src/libANGLE/renderer/gl/BUILD.gn
+@@ -8,9 +8,17 @@
+ import("gl_backend.gni")
+
+-if (angle_use_gbm) {
++use_angle_system_libdrm = angle_has_build && angle_standalone && is_linux
++
++if (angle_use_gbm || use_angle_system_libdrm) {
+   import("//build/config/linux/pkg_config.gni")
+ }
+
+ assert(angle_enable_gl)
++
++if (use_angle_system_libdrm) {
++  pkg_config("angle_system_libdrm") {
++    packages = [ "libdrm" ]
++  }
++}
+
+ config("angle_gl_backend_config") {
+@@ -47,5 +55,7 @@
+   ]
+
+-  if (angle_has_build && (is_linux || is_chromeos)) {
++  if (use_angle_system_libdrm) {
++    configs += [ ":angle_system_libdrm" ]
++  } else if (angle_has_build && (is_linux || is_chromeos)) {
+     deps += [ "//build/config/linux/libdrm" ]
+   }

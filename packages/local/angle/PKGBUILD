@@ -8,7 +8,7 @@ pkgdesc="A conformant OpenGL ES implementation for Windows, Mac, Linux, iOS and 
 arch=('x86_64')
 url="https://chromium.googlesource.com/angle/angle"
 license=('BSD-3-Clause AND MIT AND Zlib')
-depends=('zlib' 'jsoncpp' 'libglvnd' 'freetype2' 'expat' 'libpng' 'libjpeg-turbo' 'fontconfig' 'harfbuzz' 'gcc-libs' 'libwebp' 'glibc'
+depends=('zlib' 'jsoncpp' 'libdrm' 'libglvnd' 'freetype2' 'expat' 'libpng' 'libjpeg-turbo' 'fontconfig' 'harfbuzz' 'gcc-libs' 'libwebp' 'glibc'
          'vulkan-icd-loader' 'wayland')
 makedepends=('clang' 'compiler-rt' 'git' 'gn' 'lld' 'ninja' 'patchelf' 'pciutils' 'pkgconf' 'procps-ng' 'python'
              'spirv-headers' 'spirv-tools' 'vulkan-headers' 'vulkan-memory-allocator')
@@ -23,6 +23,7 @@ source=(
     "angle.pc"
     "gclient_args.gni"
     "system-gn.patch"
+    "system-libdrm.patch"
     "system-vulkan.patch"
     "system-zlib-jsoncpp.patch"
     "compression_utils_portable-${_zlib_commit}.cc.b64::${_zlib_source}/google/compression_utils_portable.cc?format=TEXT"
@@ -35,7 +36,6 @@ source=(
     "abseil-cpp::git+https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp#commit=661da47592c61f085615ea0f96f442a215399688"
     "astc-encoder::git+https://chromium.googlesource.com/external/github.com/ARM-software/astc-encoder#commit=2319d9c4d4af53a7fc7c52985e264ce6e8a02a9b"
     "EGL-Registry::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/EGL-Registry#commit=7dea2ed79187cd13f76183c4b9100159b9e3e071"
-    "libdrm::git+https://chromium.googlesource.com/chromiumos/third_party/libdrm.git#commit=e984d448b8b17aab853369e6c203e53719f46de1"
     "OpenGL-Registry::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/OpenGL-Registry#commit=9cb90ca4902d588bef3c830fbb1da484893bd5fb"
     "rapidjson::git+https://chromium.googlesource.com/external/github.com/Tencent/rapidjson#commit=297637bc0a0f00dc504dbc1a47ebdaa577f8ae19"
 )
@@ -44,13 +44,13 @@ sha256sums=(
     'fb8fab85d103fa83edb38238852d737a515723e586cdd16f6f9dfb6287d0259d'
     '91abe3a404a2c61117083a41c65021c005d1398bdf0cc684400117549101daef'
     'b7564a34e49c99d98b02a04611bafb3b7bd8898c192edeb48241800fd48057ea'
+    'd4c09da1913b0a8f6e7e530e9c86f2ba1d55ff701c9c3c12b3019216cda48192'
     '5daae3ddfdc4841641ef9e6bbe1017ea2adee7dc872c9b455df445cd8f0b0eba'
     'baf61f61a72e41a65fc5d2e7627b5041abeae4d5fa736fce9d4fd8cdb9b81a18'
     'a5c162b225693563ea2f63bffef49f13a1093339622597a43006c5e0c0a0a690'
     'fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4'
     'a933cce44298f130692ed93dd7820bb26de792251c4b4c4677bf746f4dd9492d'
     '363eddfec00830d4826f38173bd40a17eeada40a947a8d93b935371a1ae5a6d1'
-    'SKIP'
     'SKIP'
     'SKIP'
     'SKIP'
@@ -76,13 +76,13 @@ prepare() {
     rm -fr angle/third_party/abseil-cpp; ln -s "${srcdir}/abseil-cpp" angle/third_party/abseil-cpp
     rm -fr angle/third_party/astc-encoder/src; ln -s "${srcdir}/astc-encoder" angle/third_party/astc-encoder/src
     rm -fr angle/third_party/EGL-Registry/src; ln -s "${srcdir}/EGL-Registry" angle/third_party/EGL-Registry/src
-    rm -fr angle/third_party/libdrm/src; ln -s "${srcdir}/libdrm" angle/third_party/libdrm/src
     rm -fr angle/third_party/OpenGL-Registry/src; ln -s "${srcdir}/OpenGL-Registry" angle/third_party/OpenGL-Registry/src
     rm -fr angle/third_party/rapidjson/src; ln -s "${srcdir}/rapidjson" angle/third_party/rapidjson/src
 
     cp gclient_args.gni angle/build/config
     cd angle
     patch -Np1 -i "$srcdir/system-gn.patch"
+    patch -Np1 -i "$srcdir/system-libdrm.patch"
     patch -Np1 -i "$srcdir/system-vulkan.patch"
     patch -Np1 -i "$srcdir/system-zlib-jsoncpp.patch"
 
