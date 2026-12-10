@@ -10,7 +10,7 @@ url="https://chromium.googlesource.com/angle/angle"
 license=('BSD-3-Clause AND MIT AND Zlib')
 depends=('zlib' 'jsoncpp' 'libdrm' 'libglvnd' 'freetype2' 'expat' 'libpng' 'libjpeg-turbo' 'fontconfig' 'harfbuzz' 'gcc-libs' 'libwebp' 'glibc'
          'vulkan-icd-loader' 'wayland')
-makedepends=('clang' 'compiler-rt' 'git' 'gn' 'lld' 'ninja' 'patchelf' 'pciutils' 'pkgconf' 'procps-ng' 'python'
+makedepends=('clang' 'compiler-rt' 'git' 'gn' 'lld' 'ninja' 'patchelf' 'pciutils' 'pkgconf' 'procps-ng' 'python' 'rapidjson'
              'spirv-headers' 'spirv-tools' 'vulkan-headers' 'vulkan-memory-allocator')
 provides=(angle)
 conflicts=(angle)
@@ -35,7 +35,6 @@ source=(
     "testing::git+https://chromium.googlesource.com/chromium/src/testing#commit=934f51864343473d0b2ba2346e4fa4d6e4ca83ac"
     "abseil-cpp::git+https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp#commit=661da47592c61f085615ea0f96f442a215399688"
     "astc-encoder::git+https://chromium.googlesource.com/external/github.com/ARM-software/astc-encoder#commit=2319d9c4d4af53a7fc7c52985e264ce6e8a02a9b"
-    "rapidjson::git+https://chromium.googlesource.com/external/github.com/Tencent/rapidjson#commit=297637bc0a0f00dc504dbc1a47ebdaa577f8ae19"
 )
 sha256sums=(
     'SKIP'
@@ -49,7 +48,6 @@ sha256sums=(
     'fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4'
     'a933cce44298f130692ed93dd7820bb26de792251c4b4c4677bf746f4dd9492d'
     '363eddfec00830d4826f38173bd40a17eeada40a947a8d93b935371a1ae5a6d1'
-    'SKIP'
     'SKIP'
     'SKIP'
     'SKIP'
@@ -71,7 +69,6 @@ prepare() {
     rm -fr angle/testing; ln -s "${srcdir}/testing" angle/testing
     rm -fr angle/third_party/abseil-cpp; ln -s "${srcdir}/abseil-cpp" angle/third_party/abseil-cpp
     rm -fr angle/third_party/astc-encoder/src; ln -s "${srcdir}/astc-encoder" angle/third_party/astc-encoder/src
-    rm -fr angle/third_party/rapidjson/src; ln -s "${srcdir}/rapidjson" angle/third_party/rapidjson/src
 
     cp gclient_args.gni angle/build/config
     cd angle
@@ -86,6 +83,17 @@ prepare() {
     base64 -d "$srcdir/compression_utils_portable-${_zlib_commit}.h.b64" > third_party/zlib/google/compression_utils_portable.h
     base64 -d "$srcdir/zlib-${_zlib_commit}-LICENSE.b64" > third_party/zlib/LICENSE
     base64 -d "$srcdir/chromium-138.0.7204.49-LICENSE.b64" > third_party/zlib/google/LICENSE
+
+    # Capture uses the system RapidJSON headers and still needs the GN config.
+    cat > third_party/rapidjson/BUILD.gn <<'GN'
+config("rapidjson_config") {
+  defines = [ "RAPIDJSON_HAS_STDSTRING" ]
+}
+
+group("rapidjson") {
+  public_configs = [ ":rapidjson_config" ]
+}
+GN
 
     # Keep ANGLE's GN labels for the packaged headers and shader validator.
     mkdir -p third_party/spirv-headers/src/include third_party/spirv-tools/src \
@@ -172,6 +180,7 @@ package() {
     install -D -m644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     install -Dm644 third_party/zlib/LICENSE "$pkgdir/usr/share/licenses/$pkgname/zlib-LICENSE"
     install -Dm644 third_party/zlib/google/LICENSE "$pkgdir/usr/share/licenses/$pkgname/Chromium-LICENSE"
+    install -Dm644 /usr/share/licenses/rapidjson/license.txt "$pkgdir/usr/share/licenses/$pkgname/RapidJSON-LICENSE"
     install -D -m644 /usr/share/licenses/vulkan-memory-allocator/LICENSE.txt \
         "$pkgdir/usr/share/licenses/$pkgname/VulkanMemoryAllocator-LICENSE.txt"
 
