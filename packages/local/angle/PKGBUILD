@@ -9,7 +9,7 @@ arch=('x86_64')
 url="https://chromium.googlesource.com/angle/angle"
 license=('BSD-3-Clause AND MIT AND Zlib')
 depends=('zlib' 'jsoncpp' 'libdrm' 'libglvnd' 'freetype2' 'expat' 'libpng' 'libjpeg-turbo' 'fontconfig' 'harfbuzz' 'gcc-libs' 'libwebp' 'glibc'
-         'vulkan-icd-loader' 'wayland')
+         'vulkan-icd-loader' 'wayland' 'xxhash')
 makedepends=('clang' 'compiler-rt' 'git' 'gn' 'lld' 'ninja' 'patchelf' 'pciutils' 'pkgconf' 'procps-ng' 'python' 'rapidjson'
              'spirv-headers' 'spirv-tools' 'vulkan-headers' 'vulkan-memory-allocator')
 provides=(angle)
@@ -25,6 +25,7 @@ source=(
     "system-gn.patch"
     "system-libdrm.patch"
     "system-vulkan.patch"
+    "system-xxhash.patch"
     "system-zlib-jsoncpp.patch"
     "compression_utils_portable-${_zlib_commit}.cc.b64::${_zlib_source}/google/compression_utils_portable.cc?format=TEXT"
     "compression_utils_portable-${_zlib_commit}.h.b64::${_zlib_source}/google/compression_utils_portable.h?format=TEXT"
@@ -43,6 +44,7 @@ sha256sums=(
     'b7564a34e49c99d98b02a04611bafb3b7bd8898c192edeb48241800fd48057ea'
     'd4c09da1913b0a8f6e7e530e9c86f2ba1d55ff701c9c3c12b3019216cda48192'
     '5daae3ddfdc4841641ef9e6bbe1017ea2adee7dc872c9b455df445cd8f0b0eba'
+    'f66568e3032e795d12017418e2ed339d66df999fa97989962907f59ed38883cb'
     'baf61f61a72e41a65fc5d2e7627b5041abeae4d5fa736fce9d4fd8cdb9b81a18'
     'a5c162b225693563ea2f63bffef49f13a1093339622597a43006c5e0c0a0a690'
     'fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4'
@@ -75,6 +77,7 @@ prepare() {
     patch -Np1 -i "$srcdir/system-gn.patch"
     patch -Np1 -i "$srcdir/system-libdrm.patch"
     patch -Np1 -i "$srcdir/system-vulkan.patch"
+    patch -Np1 -i "$srcdir/system-xxhash.patch"
     patch -Np1 -i "$srcdir/system-zlib-jsoncpp.patch"
 
     # Gitiles serves individual files in base64. Only Chromium's zlib wrapper is needed.

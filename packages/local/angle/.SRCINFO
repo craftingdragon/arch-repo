@@ -36,6 +36,7 @@ pkgbase = angle
 	depends = glibc
 	depends = vulkan-icd-loader
 	depends = wayland
+	depends = xxhash
 	provides = angle
 	conflicts = angle
 	source = angle::git+https://chromium.googlesource.com/angle/angle#commit=2ec7b6db14f29fe82a4e69f8037811717b9cd92f
@@ -44,6 +45,7 @@ pkgbase = angle
 	source = system-gn.patch
 	source = system-libdrm.patch
 	source = system-vulkan.patch
+	source = system-xxhash.patch
 	source = system-zlib-jsoncpp.patch
 	source = compression_utils_portable-4028ebf8710ee39d2286cb0f847f9b95c59f84d8.cc.b64::https://chromium.googlesource.com/chromium/src/third_party/zlib/+/4028ebf8710ee39d2286cb0f847f9b95c59f84d8/google/compression_utils_portable.cc?format=TEXT
 	source = compression_utils_portable-4028ebf8710ee39d2286cb0f847f9b95c59f84d8.h.b64::https://chromium.googlesource.com/chromium/src/third_party/zlib/+/4028ebf8710ee39d2286cb0f847f9b95c59f84d8/google/compression_utils_portable.h?format=TEXT
@@ -59,6 +61,7 @@ pkgbase = angle
 	sha256sums = b7564a34e49c99d98b02a04611bafb3b7bd8898c192edeb48241800fd48057ea
 	sha256sums = d4c09da1913b0a8f6e7e530e9c86f2ba1d55ff701c9c3c12b3019216cda48192
 	sha256sums = 5daae3ddfdc4841641ef9e6bbe1017ea2adee7dc872c9b455df445cd8f0b0eba
+	sha256sums = f66568e3032e795d12017418e2ed339d66df999fa97989962907f59ed38883cb
 	sha256sums = baf61f61a72e41a65fc5d2e7627b5041abeae4d5fa736fce9d4fd8cdb9b81a18
 	sha256sums = a5c162b225693563ea2f63bffef49f13a1093339622597a43006c5e0c0a0a690
 	sha256sums = fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4
