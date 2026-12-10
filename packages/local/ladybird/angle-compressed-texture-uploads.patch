@@ -1,0 +1,350 @@
+diff --git a/Services/Compositor/Rust/generate/webgl_replayer.rs b/Services/Compositor/Rust/generate/webgl_replayer.rs
+--- a/Services/Compositor/Rust/generate/webgl_replayer.rs
++++ b/Services/Compositor/Rust/generate/webgl_replayer.rs
+@@ -67,10 +67,31 @@
+     function.category != Category::BuiltinCommand
+ }
+
++// The wire still carries bufSize for compressed uploads. Only the native GL call omits it.
++fn core_compressed_texture_name(function: &Function) -> Option<&str> {
++    match function.name.as_str() {
++        "glCompressedTexImage2DRobustANGLE" => Some("glCompressedTexImage2D"),
++        "glCompressedTexImage3DRobustANGLE" => Some("glCompressedTexImage3D"),
++        "glCompressedTexSubImage2DRobustANGLE" => Some("glCompressedTexSubImage2D"),
++        "glCompressedTexSubImage3DRobustANGLE" => Some("glCompressedTexSubImage3D"),
++        _ => None,
++    }
++}
++
++fn gl_method_name(function: &Function) -> String {
++    match core_compressed_texture_name(function) {
++        Some(name) => title_case_to_snake_case(&name[2..]),
++        None => function.method_name(),
++    }
++}
++
++fn gl_arguments(function: &Function) -> impl Iterator<Item = &Argument> {
++    let compressed_texture = core_compressed_texture_name(function).is_some();
++    function.arguments.iter().filter(move |argument| !compressed_texture || argument.name != "bufSize")
++}
++
+ fn parameter_types(function: &Function) -> Result<Vec<&'static str>, String> {
+-    function
+-        .arguments
+-        .iter()
++    gl_arguments(function)
+         .map(|argument| {
+             gl_rust_type(&argument.cpp_type).ok_or_else(|| {
+                 unsupported(
+@@ -119,7 +140,7 @@
+         writeln!(
+             out,
+             "    pub {}: {},",
+-            function.method_name(),
++            gl_method_name(function),
+             function_pointer_type(function)?
+         )
+         .unwrap();
+@@ -133,8 +154,8 @@
+         writeln!(
+             out,
+             "                {}: load_function(&mut get_proc_address, c\"{}\")?,",
+-            function.method_name(),
+-            function.name
++            gl_method_name(function),
++            core_compressed_texture_name(function).unwrap_or(&function.name)
+         )
+         .unwrap();
+     }
+@@ -149,15 +170,11 @@
+     for function in &functions {
+         let types = parameter_types(function)?;
+         let return_type = return_type(function)?;
+-        let parameters: Vec<String> = function
+-            .arguments
+-            .iter()
++        let parameters: Vec<String> = gl_arguments(function)
+             .zip(&types)
+             .map(|(argument, rust_type)| format!("{}: {rust_type}", field_name(argument)))
+             .collect();
+-        let arguments: Vec<String> = function
+-            .arguments
+-            .iter()
++        let arguments: Vec<String> = gl_arguments(function)
+             .zip(&types)
+             .map(|(argument, rust_type)| {
+                 let name = field_name(argument);
+@@ -179,14 +196,14 @@
+         writeln!(
+             out,
+             "    pub unsafe extern \"system\" fn {}({}){signature_return} {{",
+-            function.method_name(),
++            gl_method_name(function),
+             parameters.join(", ")
+         )
+         .unwrap();
+         writeln!(
+             out,
+             "        crate::webgl::testing::record(format!(\"{}({format_string})\"{}));",
+-            function.name,
++            core_compressed_texture_name(function).unwrap_or(&function.name),
+             arguments
+                 .iter()
+                 .map(|argument| format!(", {argument}"))
+@@ -216,8 +233,8 @@
+         writeln!(
+             out,
+             "            {}: {},",
+-            function.method_name(),
+-            function.method_name()
++            gl_method_name(function),
++            gl_method_name(function)
+         )
+         .unwrap();
+     }
+@@ -355,7 +372,7 @@
+         writeln!(out, "        let command: commands::{name} = decode(payload)?;").unwrap();
+     }
+     let mut arguments = Vec::new();
+-    for argument in &function.arguments {
++    for argument in gl_arguments(function) {
+         let field = field_name(argument);
+         let take_or_lookup = if function.deletes_objects { "take" } else { "lookup" };
+         if argument.is_string {
+@@ -416,10 +433,16 @@
+             arguments.push(scalar_argument(argument, "command"));
+         }
+     }
++    if core_compressed_texture_name(function).is_some() {
++        // Resolve and validate the wire span before checking how the bytes will be passed to GL.
++        out.push_str(
++            "        if !self.validate_compressed_texture_upload(command.image_size, Some(command.buf_size)) {\n            return Ok(());\n        }\n",
++        );
++    }
+     writeln!(
+         out,
+         "        // SAFETY: The context of the replayer is current, and every pointer is valid for what GL reads of it.\n        unsafe {{ (self.gl.{})({}) }};\n        Ok(())\n    }}\n",
+-        function.method_name(),
++        gl_method_name(function),
+         arguments.join(", ")
+     )
+     .unwrap();
+diff --git a/Services/Compositor/Rust/src/webgl/custom.rs b/Services/Compositor/Rust/src/webgl/custom.rs
+--- a/Services/Compositor/Rust/src/webgl/custom.rs
++++ b/Services/Compositor/Rust/src/webgl/custom.rs
+@@ -405,9 +405,12 @@
+         payload: &[u8],
+     ) -> Result<(), ReplayError> {
+         let command: commands::CompressedTexImage2DFromPixelUnpackBuffer = decode(payload)?;
++        if !self.validate_compressed_texture_upload(command.image_size, None) {
++            return Ok(());
++        }
+         // SAFETY: The context of the replayer is current.
+         unsafe {
+-            (self.gl.compressed_tex_image2d_robust_angle)(
++            (self.gl.compressed_tex_image2d)(
+                 command.target,
+                 command.level,
+                 command.internalformat,
+@@ -415,7 +418,6 @@
+                 command.height,
+                 command.border,
+                 command.image_size,
+-                0,
+                 command.offset as isize as *const c_void,
+             );
+         }
+@@ -427,9 +429,12 @@
+         payload: &[u8],
+     ) -> Result<(), ReplayError> {
+         let command: commands::CompressedTexSubImage2DFromPixelUnpackBuffer = decode(payload)?;
++        if !self.validate_compressed_texture_upload(command.image_size, None) {
++            return Ok(());
++        }
+         // SAFETY: The context of the replayer is current.
+         unsafe {
+-            (self.gl.compressed_tex_sub_image2d_robust_angle)(
++            (self.gl.compressed_tex_sub_image2d)(
+                 command.target,
+                 command.level,
+                 command.xoffset,
+@@ -438,7 +443,6 @@
+                 command.height,
+                 command.format,
+                 command.image_size,
+-                0,
+                 command.offset as isize as *const c_void,
+             );
+         }
+@@ -450,9 +454,12 @@
+         payload: &[u8],
+     ) -> Result<(), ReplayError> {
+         let command: commands::CompressedTexImage3DFromPixelUnpackBuffer = decode(payload)?;
++        if !self.validate_compressed_texture_upload(command.image_size, None) {
++            return Ok(());
++        }
+         // SAFETY: The context of the replayer is current.
+         unsafe {
+-            (self.gl.compressed_tex_image3d_robust_angle)(
++            (self.gl.compressed_tex_image3d)(
+                 command.target,
+                 command.level,
+                 command.internalformat,
+@@ -461,7 +468,6 @@
+                 command.depth,
+                 command.border,
+                 command.image_size,
+-                0,
+                 command.offset as isize as *const c_void,
+             );
+         }
+@@ -473,9 +479,12 @@
+         payload: &[u8],
+     ) -> Result<(), ReplayError> {
+         let command: commands::CompressedTexSubImage3DFromPixelUnpackBuffer = decode(payload)?;
++        if !self.validate_compressed_texture_upload(command.image_size, None) {
++            return Ok(());
++        }
+         // SAFETY: The context of the replayer is current.
+         unsafe {
+-            (self.gl.compressed_tex_sub_image3d_robust_angle)(
++            (self.gl.compressed_tex_sub_image3d)(
+                 command.target,
+                 command.level,
+                 command.xoffset,
+@@ -486,11 +495,39 @@
+                 command.depth,
+                 command.format,
+                 command.image_size,
+-                0,
+                 command.offset as isize as *const c_void,
+             );
+         }
+         Ok(())
++    }
++
++    pub(super) fn validate_compressed_texture_upload(&mut self, image_size: i32, client_buffer_size: Option<i32>) -> bool {
++        let mut unpack_buffer = 0;
++        if self.supports_pixel_buffer_objects() {
++            // SAFETY: The context of the replayer is current, and the binding is room for one value.
++            unsafe {
++                (self.gl.get_integerv_robust_angle)(
++                    GL_PIXEL_UNPACK_BUFFER_BINDING,
++                    1,
++                    core::ptr::null_mut(),
++                    &raw mut unpack_buffer,
++                );
++            }
++        }
++
++        // An upload uses either checked client bytes or an offset in a bound buffer. Passing an
++        // offset with no buffer bound would make GL interpret it as a client address.
++        let invalid = match client_buffer_size {
++            Some(size) => unpack_buffer != 0 || image_size > size,
++            None => unpack_buffer == 0,
++        };
++        if invalid {
++            self.stash_errors();
++            if !self.stashed_errors.contains(&GL_INVALID_OPERATION) {
++                self.stashed_errors.push(GL_INVALID_OPERATION);
++            }
++        }
++        !invalid
+     }
+
+     fn image_source_at(&self, bitmap_index: u32) -> Result<ImageSource, ReplayError> {
+diff --git a/Services/Compositor/Rust/src/webgl/gl_constants.rs b/Services/Compositor/Rust/src/webgl/gl_constants.rs
+--- a/Services/Compositor/Rust/src/webgl/gl_constants.rs
++++ b/Services/Compositor/Rust/src/webgl/gl_constants.rs
+@@ -4,6 +4,7 @@
+  * SPDX-License-Identifier: BSD-2-Clause
+  */
+
++pub const GL_INVALID_OPERATION: u32 = 0x0502;
+ pub const GL_NO_ERROR: u32 = 0;
+ pub const GL_OUT_OF_MEMORY: u32 = 0x0505;
+ pub const GL_COLOR: u32 = 0x1800;
+diff --git a/Services/Compositor/Rust/src/webgl/tests.rs b/Services/Compositor/Rust/src/webgl/tests.rs
+--- a/Services/Compositor/Rust/src/webgl/tests.rs
++++ b/Services/Compositor/Rust/src/webgl/tests.rs
+@@ -328,7 +328,6 @@
+     _: i32,
+     _: i32,
+     _: i32,
+-    _: i32,
+     data: *const core::ffi::c_void,
+ ) {
+     // SAFETY: The replayer passes data that holds the bytes of the call.
+@@ -358,7 +357,7 @@
+     let mut gl = recording::functions();
+     gl.buffer_data = buffer_data_that_notes_where_its_data_is;
+     gl.uniform1iv = uniform1iv_that_notes_where_its_data_is;
+-    gl.compressed_tex_image2d_robust_angle = compressed_tex_image_2d_that_notes_where_its_data_is;
++    gl.compressed_tex_image2d = compressed_tex_image_2d_that_notes_where_its_data_is;
+     gl.tex_image2d_robust_angle = tex_image_2d_that_notes_where_its_data_is;
+     let mut contexts = WebGLContexts::with_gl_functions(gl);
+     let canvas_id = contexts.create(host, CLIENT, options(false)).unwrap().canvas_id;
+@@ -405,6 +404,63 @@
+         },
+         data,
+     )
++}
++
++#[test]
++fn compressed_upload_with_too_few_client_bytes_is_rejected_before_gl() {
++    let host = FakeHost::default();
++    let (mut contexts, canvas_id) = contexts_with_one(&host, false);
++    let data = InlineData::Bytes(&[0; 8]);
++    let upload = record_of(
++        &commands::CompressedTexImage2DRobustANGLE {
++            image_size: 16,
++            buf_size: 8,
++            data: DataSpan::following::<commands::CompressedTexImage2DRobustANGLE>(data),
++            ..commands::CompressedTexImage2DRobustANGLE::ZEROED
++        },
++        data,
++    );
++    replay(&mut contexts, &host, canvas_id, &[upload], &[]).unwrap();
++    assert!(!take_calls().iter().any(|call| call.starts_with("glCompressedTex")));
++    let (context, _) = contexts.context_and_gl(CLIENT, canvas_id).unwrap();
++    assert_eq!(context.stashed_errors, [GL_INVALID_OPERATION]);
++}
++
++unsafe extern "system" fn get_integer_with_unpack_buffer(pname: u32, _: i32, _: *mut i32, data: *mut i32) {
++    if pname == GL_PIXEL_UNPACK_BUFFER_BINDING {
++        // SAFETY: The replayer supplies valid storage for the binding.
++        unsafe { data.write(1) };
++    }
++}
++
++#[test]
++fn compressed_upload_offset_requires_a_bound_unpack_buffer() {
++    let host = FakeHost::default();
++    let upload = record_of(
++        &commands::CompressedTexImage2DFromPixelUnpackBuffer {
++            target: GL_TEXTURE_2D,
++            image_size: 8,
++            offset: 8,
++            ..commands::CompressedTexImage2DFromPixelUnpackBuffer::ZEROED
++        },
++        InlineData::NONE,
++    );
++
++    let (mut contexts, canvas_id) = contexts_with_one(&host, true);
++    replay(&mut contexts, &host, canvas_id, &[upload.clone()], &[]).unwrap();
++    assert!(!take_calls().iter().any(|call| call.starts_with("glCompressedTex")));
++    let (context, _) = contexts.context_and_gl(CLIENT, canvas_id).unwrap();
++    assert_eq!(context.stashed_errors, [GL_INVALID_OPERATION]);
++
++    let mut gl = recording::functions();
++    gl.get_integerv_robust_angle = get_integer_with_unpack_buffer;
++    let mut contexts = WebGLContexts::with_gl_functions(gl);
++    let canvas_id = contexts.create(&host, CLIENT, options(true)).unwrap().canvas_id;
++    take_calls();
++    replay(&mut contexts, &host, canvas_id, &[upload], &[]).unwrap();
++    assert!(take_calls().iter().any(|call| call == "glCompressedTexImage2D(3553, 0, 0, 0, 0, 0, 8, \"ptr\")"));
++    let (context, _) = contexts.context_and_gl(CLIENT, canvas_id).unwrap();
++    assert!(context.stashed_errors.is_empty());
+ }
+
+ fn tex_image_2d_with_pixels(pixels: &[u8], span: DataSpan) -> Vec<u8> {

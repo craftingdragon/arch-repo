@@ -1,0 +1,21 @@
+diff --git a/Meta/CMake/check_for_dependencies.cmake b/Meta/CMake/check_for_dependencies.cmake
+--- a/Meta/CMake/check_for_dependencies.cmake
++++ b/Meta/CMake/check_for_dependencies.cmake
+@@ -133,8 +133,15 @@
+ if(unofficial-angle_FOUND)
+     set(ANGLE_TARGETS unofficial::angle::libEGL unofficial::angle::libGLESv2)
+ else()
+-    pkg_check_modules(angle REQUIRED IMPORTED_TARGET angle)
+-    set(ANGLE_TARGETS PkgConfig::angle)
++    pkg_check_modules(angle REQUIRED angle)
++    # Match the upstream ANGLE targets and skip optional libraries listed in angle.pc.
++    find_library(ANGLE_EGL_LIBRARY NAMES libEGL.so HINTS ${angle_LIBRARY_DIRS} NO_DEFAULT_PATH REQUIRED)
++    find_library(ANGLE_GLESV2_LIBRARY NAMES libGLESv2.so HINTS ${angle_LIBRARY_DIRS} NO_DEFAULT_PATH REQUIRED)
++    add_library(ladybird_angle INTERFACE)
++    target_include_directories(ladybird_angle SYSTEM INTERFACE ${angle_INCLUDE_DIRS})
++    target_compile_options(ladybird_angle INTERFACE ${angle_CFLAGS_OTHER})
++    target_link_libraries(ladybird_angle INTERFACE "${ANGLE_EGL_LIBRARY}" "${ANGLE_GLESV2_LIBRARY}")
++    set(ANGLE_TARGETS ladybird_angle)
+ endif()
+
+ find_package(Git REQUIRED)

@@ -69,11 +69,15 @@ pkgbase = ladybird
 	source = mimalloc-3.patch
 	source = shared-wuffs.patch
 	source = system-paths.patch
+	source = angle-runtime-libraries.patch
+	source = angle-compressed-texture-uploads.patch
 	sha256sums = SKIP
 	sha256sums = 4065634ed192973510df368f9148a19fbf4f2ebd1d7681c53163fa6f70f0412d
 	sha256sums = 1b6fda14b87f0e0c0050281e92c1491487315bbf725f6bd5e0ed7052efe3814e
 	sha256sums = bb6932ddc20c0e10e74069b7598e1c7b2a00e9a6ca5cc85ec4f4ff717eb20981
 	sha256sums = bdf6c0ac1eef51e9759c4d4d1ca2e44f78a48a7e301656202d29bb72e3c8dea4
 	sha256sums = 7c5f2be0f84705791fe99679d489cf91aaafd01b84f5b5d1a6879fb104f8fae4
+	sha256sums = ab21267c6dd8f85fb0bcff18e9c80f6a9a4bb7d3f74b0d174c5c18325b774cd9
+	sha256sums = 35f7efee244dd663ad68c395282007565c9d2f6ea3553e5e42e31ba32478d54d
 
 pkgname = ladybird
