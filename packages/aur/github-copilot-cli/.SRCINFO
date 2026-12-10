@@ -1,6 +1,6 @@
 pkgbase = github-copilot-cli
 	pkgdesc = GitHub Copilot CLI brings the power of Copilot coding agent directly to your terminal.
-	pkgver = 1.0.122
+	pkgver = 1.0.124
 	pkgrel = 1
 	url = https://github.com/github/copilot-cli
 	arch = x86_64
@@ -16,14 +16,14 @@ pkgbase = github-copilot-cli
 	conflicts = github-copilot
 	conflicts = github-copilot-cli-legacy
 	replaces = github-copilot
-	noextract = copilot-1.0.122.tgz
+	noextract = copilot-1.0.124.tgz
 	options = !strip
 	options = emptydirs
 	options = staticlibs
 	options = zipman
-	source = https://registry.npmjs.org/@github/copilot/-/copilot-1.0.122.tgz
-	source = CHANGELOG-1.0.122.md::https://raw.githubusercontent.com/github/copilot-cli/v1.0.122/changelog.md
-	b2sums = 9c5aaac23acf85222ca28b2f89a49ff804050368c45374ecf7c6748d46054c15e7b2c8232c46d70f36c8452ea8c504d66b6f45750438a3591de1756ea04b57f4
-	b2sums = 98d916c288fb9138df00d98d7527f85e0461c14e4cb9a83537f4eff3d63e78ca4299172e32da398f8e9552d87815cb30a7a856d195fa15c637d96068baf8213b
+	source = https://registry.npmjs.org/@github/copilot/-/copilot-1.0.124.tgz
+	source = CHANGELOG-1.0.124.md::https://raw.githubusercontent.com/github/copilot-cli/v1.0.124/changelog.md
+	b2sums = a8a509616a03e9aa5f1d19a32e817b5fe8c20d54bfbe04a948f07118fdd63c44f245e7c5c58fe5cdacd2066c751528a54837b02564d937f14d3f74831fcf7621
+	b2sums = 0ec5f50c573788a5ebfe5da48320e9a24ad2ebddd993ff1be29d4bed52b9f2f02a9838dd1520b666ceaec2d1defc0b93a50d5c28187343608a7147cf292f9c6c
 
 pkgname = github-copilot-cli
