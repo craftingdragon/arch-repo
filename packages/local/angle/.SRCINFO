@@ -53,7 +53,6 @@ pkgbase = angle
 	source = abseil-cpp::git+https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp#commit=661da47592c61f085615ea0f96f442a215399688
 	source = astc-encoder::git+https://chromium.googlesource.com/external/github.com/ARM-software/astc-encoder#commit=2319d9c4d4af53a7fc7c52985e264ce6e8a02a9b
 	source = EGL-Registry::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/EGL-Registry#commit=7dea2ed79187cd13f76183c4b9100159b9e3e071
-	source = OpenGL-Registry::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/OpenGL-Registry#commit=9cb90ca4902d588bef3c830fbb1da484893bd5fb
 	source = rapidjson::git+https://chromium.googlesource.com/external/github.com/Tencent/rapidjson#commit=297637bc0a0f00dc504dbc1a47ebdaa577f8ae19
 	sha256sums = SKIP
 	sha256sums = fb8fab85d103fa83edb38238852d737a515723e586cdd16f6f9dfb6287d0259d
@@ -66,7 +65,6 @@ pkgbase = angle
 	sha256sums = fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4
 	sha256sums = a933cce44298f130692ed93dd7820bb26de792251c4b4c4677bf746f4dd9492d
 	sha256sums = 363eddfec00830d4826f38173bd40a17eeada40a947a8d93b935371a1ae5a6d1
-	sha256sums = SKIP
 	sha256sums = SKIP
 	sha256sums = SKIP
 	sha256sums = SKIP
