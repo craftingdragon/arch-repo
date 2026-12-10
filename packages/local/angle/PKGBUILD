@@ -35,7 +35,6 @@ source=(
     "testing::git+https://chromium.googlesource.com/chromium/src/testing#commit=934f51864343473d0b2ba2346e4fa4d6e4ca83ac"
     "abseil-cpp::git+https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp#commit=661da47592c61f085615ea0f96f442a215399688"
     "astc-encoder::git+https://chromium.googlesource.com/external/github.com/ARM-software/astc-encoder#commit=2319d9c4d4af53a7fc7c52985e264ce6e8a02a9b"
-    "EGL-Registry::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/EGL-Registry#commit=7dea2ed79187cd13f76183c4b9100159b9e3e071"
     "rapidjson::git+https://chromium.googlesource.com/external/github.com/Tencent/rapidjson#commit=297637bc0a0f00dc504dbc1a47ebdaa577f8ae19"
 )
 sha256sums=(
@@ -50,7 +49,6 @@ sha256sums=(
     'fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4'
     'a933cce44298f130692ed93dd7820bb26de792251c4b4c4677bf746f4dd9492d'
     '363eddfec00830d4826f38173bd40a17eeada40a947a8d93b935371a1ae5a6d1'
-    'SKIP'
     'SKIP'
     'SKIP'
     'SKIP'
@@ -73,7 +71,6 @@ prepare() {
     rm -fr angle/testing; ln -s "${srcdir}/testing" angle/testing
     rm -fr angle/third_party/abseil-cpp; ln -s "${srcdir}/abseil-cpp" angle/third_party/abseil-cpp
     rm -fr angle/third_party/astc-encoder/src; ln -s "${srcdir}/astc-encoder" angle/third_party/astc-encoder/src
-    rm -fr angle/third_party/EGL-Registry/src; ln -s "${srcdir}/EGL-Registry" angle/third_party/EGL-Registry/src
     rm -fr angle/third_party/rapidjson/src; ln -s "${srcdir}/rapidjson" angle/third_party/rapidjson/src
 
     cp gclient_args.gni angle/build/config
