@@ -1,0 +1,62 @@
+diff --git a/BUILD.gn b/BUILD.gn
+index ced0f3c..ba72c9d 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -1240,15 +1240,16 @@ group("angle_abseil") {
+
+ config("angle_compression_config") {
+   include_dirs = [ "//third_party/zlib/google" ]
++  defines = [ "USE_SYSTEM_ZLIB" ]
+ }
+
+-group("angle_compression") {
+-  public_configs = [
+-    ":angle_compression_config",
+-    "//third_party/zlib:zlib_config",
++angle_source_set("angle_compression") {
++  sources = [
++    "//third_party/zlib/google/compression_utils_portable.cc",
++    "//third_party/zlib/google/compression_utils_portable.h",
+   ]
+-  public_deps =
+-      [ "$angle_zlib_compression_utils_dir:compression_utils_portable" ]
++  public_configs = [ ":angle_compression_config" ]
++  libs = [ "z" ]
+ }
+
+ if (angle_has_rapidjson) {
+@@ -1609,6 +1610,12 @@ angle_executable("angle_shader_translator") {
+
+ if (angle_standalone || build_with_chromium ||
+     build_angle_end2end_tests_library) {
++  import("//build/config/linux/pkg_config.gni")
++
++  pkg_config("angle_system_jsoncpp") {
++    packages = [ "jsoncpp" ]
++  }
++
+   config("angle_feature_support_config") {
+     include_dirs = [
+       "include",
+@@ -1629,7 +1636,7 @@ if (angle_standalone || build_with_chromium ||
+
+     configs += [
+       ":angle_feature_support_config",
+-      "${angle_jsoncpp_dir}:jsoncpp_config",
++      ":angle_system_jsoncpp",
+     ]
+
+     if (is_apple && !is_component_build) {
+@@ -1644,11 +1651,8 @@ if (angle_standalone || build_with_chromium ||
+       "src/feature_support_util/feature_support_util.h",
+     ]
+
+-    deps = [
+-      ":angle_gpu_info_util",
+-      "${angle_jsoncpp_dir}:jsoncpp",
+-    ]
++    deps = [ ":angle_gpu_info_util" ]
+   }
+ }
+
+ if (angle_enable_cgl) {
