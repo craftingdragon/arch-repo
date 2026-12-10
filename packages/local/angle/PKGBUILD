@@ -3,7 +3,7 @@
 
 pkgname=('angle')
 pkgver=7258
-pkgrel=9
+pkgrel=10
 pkgdesc="A conformant OpenGL ES implementation for Windows, Mac, Linux, iOS and Android."
 arch=('x86_64')
 url="https://chromium.googlesource.com/angle/angle"
@@ -36,20 +36,18 @@ source=(
     "libdrm::git+https://chromium.googlesource.com/chromiumos/third_party/libdrm.git#commit=ad78bb591d02162d3b90890aa4d0a238b2a37cde"
     "OpenGL-Registry::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/OpenGL-Registry#commit=200cea4030cb49d3e40677379e6368a5f0e8c27b"
     "rapidjson::git+https://chromium.googlesource.com/external/github.com/Tencent/rapidjson#commit=781a4e667d84aeedbeb8184b7b62425ea66ec59f"
-    "vulkan-tools::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Tools#commit=e3fc64396755191b3c51e5c57d0454872e7fa487"
 )
 sha256sums=(
     'SKIP'
-    '2bedc8efa3846df1aecf4dcb4774297f989a0f1ba2e1cf44154d38cb59f5e321'
+    '08d6cd65339ecaf3fd336d27009395469387721059b85bb801250a1e18aa4f72'
     'b49cb0dff61b9b4f3d4198ea3f0c1bc5fcb763bb01ec9b8b124b212921a39b8f'
     '91abe3a404a2c61117083a41c65021c005d1398bdf0cc684400117549101daef'
-    '47249045a86e60044458e6d98e762382be497539d49f736bfa4f2cc53454849a'
+    '1ffe930f3e2ebbf2bbfec3d37d30b831baa74b31634a6b998d1ff481fc41a580'
     '3be42247f7ab2553b612fda8ce6c4ff502e609d9fe91f7789e2264821dc59207'
     'a5c162b225693563ea2f63bffef49f13a1093339622597a43006c5e0c0a0a690'
     'fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4'
     'a933cce44298f130692ed93dd7820bb26de792251c4b4c4677bf746f4dd9492d'
     '363eddfec00830d4826f38173bd40a17eeada40a947a8d93b935371a1ae5a6d1'
-    'SKIP'
     'SKIP'
     'SKIP'
     'SKIP'
@@ -69,7 +67,6 @@ prepare() {
     rm -fr angle/third_party/libdrm/src; ln -s "${srcdir}/libdrm" angle/third_party/libdrm/src
     rm -fr angle/third_party/OpenGL-Registry/src; ln -s "${srcdir}/OpenGL-Registry" angle/third_party/OpenGL-Registry/src
     rm -fr angle/third_party/rapidjson/src; ln -s "${srcdir}/rapidjson" angle/third_party/rapidjson/src
-    rm -fr angle/third_party/vulkan-tools/src; ln -s "${srcdir}/vulkan-tools" angle/third_party/vulkan-tools/src
 
     cp gclient_args.gni angle/build/config
     cd angle
@@ -116,6 +113,9 @@ GN
     clang_target="$(clang -print-target-triple)"
     # Chromium expects the resource directory and target triple of its bundled Clang.
     sed -i "s/x86_64-unknown-linux-gnu/$clang_target/" build/config/clang/BUILD.gn
+    # Let makepkg collect source files and index the debug info in angle-debug.
+    sed -i -e '/cflags += \[ "-ffile-compilation-dir=\." \]/d' \
+           -e '/ldflags += \[ "-Wl,--gdb-index" \]/d' build/config/compiler/BUILD.gn
     gn gen out/Release --args="
         angle_build_tests=false
         angle_enable_abseil=true
@@ -140,6 +140,7 @@ GN
         is_official_build=true
         treat_warnings_as_errors=false
         use_custom_libcxx=false
+        use_debug_fission=false
         use_lld=true
         use_safe_libstdcxx=true
         use_siso=false
@@ -170,7 +171,6 @@ package() {
         libGLESv2
         libGLESv2_vulkan_secondaries
         libGLESv2_with_capture
-        libVkICD_mock_icd
         libfeature_support
     )
     for lib in "${libs[@]}"; do

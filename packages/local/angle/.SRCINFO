@@ -1,7 +1,7 @@
 pkgbase = angle
 	pkgdesc = A conformant OpenGL ES implementation for Windows, Mac, Linux, iOS and Android.
 	pkgver = 7258
-	pkgrel = 9
+	pkgrel = 10
 	url = https://chromium.googlesource.com/angle/angle
 	arch = x86_64
 	license = BSD-3-Clause AND MIT AND Zlib
@@ -54,18 +54,16 @@ pkgbase = angle
 	source = libdrm::git+https://chromium.googlesource.com/chromiumos/third_party/libdrm.git#commit=ad78bb591d02162d3b90890aa4d0a238b2a37cde
 	source = OpenGL-Registry::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/OpenGL-Registry#commit=200cea4030cb49d3e40677379e6368a5f0e8c27b
 	source = rapidjson::git+https://chromium.googlesource.com/external/github.com/Tencent/rapidjson#commit=781a4e667d84aeedbeb8184b7b62425ea66ec59f
-	source = vulkan-tools::git+https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Tools#commit=e3fc64396755191b3c51e5c57d0454872e7fa487
 	sha256sums = SKIP
-	sha256sums = 2bedc8efa3846df1aecf4dcb4774297f989a0f1ba2e1cf44154d38cb59f5e321
+	sha256sums = 08d6cd65339ecaf3fd336d27009395469387721059b85bb801250a1e18aa4f72
 	sha256sums = b49cb0dff61b9b4f3d4198ea3f0c1bc5fcb763bb01ec9b8b124b212921a39b8f
 	sha256sums = 91abe3a404a2c61117083a41c65021c005d1398bdf0cc684400117549101daef
-	sha256sums = 47249045a86e60044458e6d98e762382be497539d49f736bfa4f2cc53454849a
+	sha256sums = 1ffe930f3e2ebbf2bbfec3d37d30b831baa74b31634a6b998d1ff481fc41a580
 	sha256sums = 3be42247f7ab2553b612fda8ce6c4ff502e609d9fe91f7789e2264821dc59207
 	sha256sums = a5c162b225693563ea2f63bffef49f13a1093339622597a43006c5e0c0a0a690
 	sha256sums = fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4
 	sha256sums = a933cce44298f130692ed93dd7820bb26de792251c4b4c4677bf746f4dd9492d
 	sha256sums = 363eddfec00830d4826f38173bd40a17eeada40a947a8d93b935371a1ae5a6d1
-	sha256sums = SKIP
 	sha256sums = SKIP
 	sha256sums = SKIP
 	sha256sums = SKIP
