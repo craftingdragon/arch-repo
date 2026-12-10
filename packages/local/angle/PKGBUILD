@@ -7,13 +7,15 @@ pkgrel=1
 pkgdesc="A conformant OpenGL ES implementation for Windows, Mac, Linux, iOS and Android."
 arch=('x86_64')
 url="https://chromium.googlesource.com/angle/angle"
-license=('BSD-3-Clause AND MIT AND Zlib')
-depends=('zlib' 'jsoncpp' 'libdrm' 'libglvnd' 'freetype2' 'expat' 'libpng' 'libjpeg-turbo' 'fontconfig' 'harfbuzz' 'gcc-libs' 'libwebp' 'glibc'
+license=('Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib')
+depends=('abseil-cpp' 'zlib' 'jsoncpp' 'libdrm' 'libglvnd' 'freetype2' 'expat' 'libpng' 'libjpeg-turbo' 'fontconfig' 'harfbuzz' 'gcc-libs' 'libwebp' 'glibc'
          'vulkan-icd-loader' 'wayland' 'xxhash')
 makedepends=('clang' 'compiler-rt' 'git' 'gn' 'lld' 'ninja' 'patchelf' 'pciutils' 'pkgconf' 'procps-ng' 'python' 'rapidjson'
              'spirv-headers' 'spirv-tools' 'vulkan-headers' 'vulkan-memory-allocator')
 provides=(angle)
 conflicts=(angle)
+# Arch's abseil-cpp does not provide SONAME dependencies. Rebuild ANGLE when this ABI changes.
+_abseil_soname=libabsl_raw_hash_set.so.2608.0.0
 # ANGLE revision pinned by Chromium 159.0.8154.58.
 _angle_commit=2ec7b6db14f29fe82a4e69f8037811717b9cd92f
 _zlib_commit=4028ebf8710ee39d2286cb0f847f9b95c59f84d8
@@ -22,6 +24,7 @@ source=(
     "angle::git+$url#commit=$_angle_commit"
     "angle.pc"
     "gclient_args.gni"
+    "system-abseil.patch"
     "system-gn.patch"
     "system-libdrm.patch"
     "system-vulkan.patch"
@@ -34,13 +37,13 @@ source=(
 
     "build::git+https://chromium.googlesource.com/chromium/src/build.git#commit=91db6a28b4f05dbd925eba020d4e76896e48d4a8"
     "testing::git+https://chromium.googlesource.com/chromium/src/testing#commit=934f51864343473d0b2ba2346e4fa4d6e4ca83ac"
-    "abseil-cpp::git+https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp#commit=661da47592c61f085615ea0f96f442a215399688"
     "astc-encoder::git+https://chromium.googlesource.com/external/github.com/ARM-software/astc-encoder#commit=2319d9c4d4af53a7fc7c52985e264ce6e8a02a9b"
 )
 sha256sums=(
     'SKIP'
     'fb8fab85d103fa83edb38238852d737a515723e586cdd16f6f9dfb6287d0259d'
     '91abe3a404a2c61117083a41c65021c005d1398bdf0cc684400117549101daef'
+    '3e9f67dca761600d6771c381dab7ce1b96a57839de59269e6de7056c4df172da'
     'b7564a34e49c99d98b02a04611bafb3b7bd8898c192edeb48241800fd48057ea'
     'd4c09da1913b0a8f6e7e530e9c86f2ba1d55ff701c9c3c12b3019216cda48192'
     '5daae3ddfdc4841641ef9e6bbe1017ea2adee7dc872c9b455df445cd8f0b0eba'
@@ -50,7 +53,6 @@ sha256sums=(
     'fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4'
     'a933cce44298f130692ed93dd7820bb26de792251c4b4c4677bf746f4dd9492d'
     '363eddfec00830d4826f38173bd40a17eeada40a947a8d93b935371a1ae5a6d1'
-    'SKIP'
     'SKIP'
     'SKIP'
     'SKIP'
@@ -69,11 +71,11 @@ _libraries=(
 prepare() {
     rm -fr angle/build; ln -s "${srcdir}/build" angle/build
     rm -fr angle/testing; ln -s "${srcdir}/testing" angle/testing
-    rm -fr angle/third_party/abseil-cpp; ln -s "${srcdir}/abseil-cpp" angle/third_party/abseil-cpp
     rm -fr angle/third_party/astc-encoder/src; ln -s "${srcdir}/astc-encoder" angle/third_party/astc-encoder/src
 
     cp gclient_args.gni angle/build/config
     cd angle
+    patch -Np1 -i "$srcdir/system-abseil.patch"
     patch -Np1 -i "$srcdir/system-gn.patch"
     patch -Np1 -i "$srcdir/system-libdrm.patch"
     patch -Np1 -i "$srcdir/system-vulkan.patch"
@@ -189,6 +191,11 @@ package() {
 
     local lib
     for lib in "${_libraries[@]}"; do
+        if [[ $lib == libGLESv2*.so ]] &&
+            ! patchelf --print-needed "out/Release/$lib" | grep -Fxq "$_abseil_soname"; then
+            printf '%s does not link to %s. Check the Abseil ABI.\n' "$lib" "$_abseil_soname" >&2
+            return 1
+        fi
         patchelf --set-rpath "/opt/angle/usr/lib" "out/Release/$lib"
         install -D -m644 "out/Release/$lib" "$pkgdir/opt/angle/usr/lib/$lib"
     done

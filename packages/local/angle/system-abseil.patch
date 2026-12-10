@@ -1,0 +1,55 @@
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -1305,14 +1305,29 @@
+   angle_abseil_cpp_dir = "//third_party/abseil-cpp"
+ }
+
++# Use system Abseil for standalone Linux builds.
++angle_use_system_abseil = angle_has_build && is_linux && !build_with_chromium &&
++                          !angle_enable_wgpu && !is_component_build
++
++if (angle_enable_abseil && angle_use_system_abseil) {
++  pkg_config("angle_system_abseil") {
++    packages = [
++      "absl_flat_hash_map",
++      "absl_flat_hash_set",
++    ]
++  }
++}
++
+ config("angle_abseil_config") {
+   if (angle_enable_abseil) {
+     defines = [ "ANGLE_USE_ABSEIL" ]
+
+-    configs = [
+-      "$angle_abseil_cpp_dir:absl_define_config",
+-      "$angle_abseil_cpp_dir:absl_include_config",
+-    ]
++    if (!angle_use_system_abseil) {
++      configs = [
++        "$angle_abseil_cpp_dir:absl_define_config",
++        "$angle_abseil_cpp_dir:absl_include_config",
++      ]
++    }
+   }
+ }
+
+@@ -1324,7 +1339,7 @@
+     # when building Dawn to avoid multiply defined globals.
+     if (build_with_chromium || angle_enable_wgpu || is_component_build) {
+       public_deps = [ "$angle_abseil_cpp_dir:absl" ]
+-    } else {
++    } else if (!angle_use_system_abseil) {
+       public_deps = [
+         "$angle_abseil_cpp_dir/absl/container:flat_hash_map",
+         "$angle_abseil_cpp_dir/absl/container:flat_hash_set",
+@@ -1332,6 +1347,9 @@
+     }
+
+     public_configs = [ ":angle_abseil_config" ]
++    if (angle_use_system_abseil) {
++      public_configs += [ ":angle_system_abseil" ]
++    }
+   }
+   visibility = [ "./*" ]
+ }

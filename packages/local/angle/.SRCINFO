@@ -4,7 +4,7 @@ pkgbase = angle
 	pkgrel = 1
 	url = https://chromium.googlesource.com/angle/angle
 	arch = x86_64
-	license = BSD-3-Clause AND MIT AND Zlib
+	license = Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib
 	makedepends = clang
 	makedepends = compiler-rt
 	makedepends = git
@@ -21,6 +21,7 @@ pkgbase = angle
 	makedepends = spirv-tools
 	makedepends = vulkan-headers
 	makedepends = vulkan-memory-allocator
+	depends = abseil-cpp
 	depends = zlib
 	depends = jsoncpp
 	depends = libdrm
@@ -42,6 +43,7 @@ pkgbase = angle
 	source = angle::git+https://chromium.googlesource.com/angle/angle#commit=2ec7b6db14f29fe82a4e69f8037811717b9cd92f
 	source = angle.pc
 	source = gclient_args.gni
+	source = system-abseil.patch
 	source = system-gn.patch
 	source = system-libdrm.patch
 	source = system-vulkan.patch
@@ -53,11 +55,11 @@ pkgbase = angle
 	source = chromium-138.0.7204.49-LICENSE.b64::https://chromium.googlesource.com/chromium/src/+/refs/tags/138.0.7204.49/LICENSE?format=TEXT
 	source = build::git+https://chromium.googlesource.com/chromium/src/build.git#commit=91db6a28b4f05dbd925eba020d4e76896e48d4a8
 	source = testing::git+https://chromium.googlesource.com/chromium/src/testing#commit=934f51864343473d0b2ba2346e4fa4d6e4ca83ac
-	source = abseil-cpp::git+https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp#commit=661da47592c61f085615ea0f96f442a215399688
 	source = astc-encoder::git+https://chromium.googlesource.com/external/github.com/ARM-software/astc-encoder#commit=2319d9c4d4af53a7fc7c52985e264ce6e8a02a9b
 	sha256sums = SKIP
 	sha256sums = fb8fab85d103fa83edb38238852d737a515723e586cdd16f6f9dfb6287d0259d
 	sha256sums = 91abe3a404a2c61117083a41c65021c005d1398bdf0cc684400117549101daef
+	sha256sums = 3e9f67dca761600d6771c381dab7ce1b96a57839de59269e6de7056c4df172da
 	sha256sums = b7564a34e49c99d98b02a04611bafb3b7bd8898c192edeb48241800fd48057ea
 	sha256sums = d4c09da1913b0a8f6e7e530e9c86f2ba1d55ff701c9c3c12b3019216cda48192
 	sha256sums = 5daae3ddfdc4841641ef9e6bbe1017ea2adee7dc872c9b455df445cd8f0b0eba
@@ -67,7 +69,6 @@ pkgbase = angle
 	sha256sums = fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4
 	sha256sums = a933cce44298f130692ed93dd7820bb26de792251c4b4c4677bf746f4dd9492d
 	sha256sums = 363eddfec00830d4826f38173bd40a17eeada40a947a8d93b935371a1ae5a6d1
-	sha256sums = SKIP
 	sha256sums = SKIP
 	sha256sums = SKIP
 	sha256sums = SKIP
