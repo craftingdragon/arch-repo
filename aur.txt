@@ -40,6 +40,10 @@ aacs-keydb-daily
 android-emulator
 android-sdk-platform-tools
 android-sdk-cmdline-tools-latest
+dotnet-build-deps-10.0
+dotnet-source-build-reference-packages
+dotnet-system-io-ports-native
+powershell-build-deps-bin
 powershell
 chatgpt-desktop
 flutter-bin
