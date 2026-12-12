@@ -2,6 +2,6 @@
   "commit": "46ada0ed4af743dddd111da8bab8c622b1474d7a",
   "digest": "8d36f71ba8469abe7214302a5f59beaaa69d7a9a2524f32ce83d2ee825db93f8",
   "vcs_sources": {
-    "caqtdm::git+https://github.com/caqtdm/caqtdm.git": "bf3df34d02be08ba5c61a938ba1448c1d49803c3"
+    "caqtdm::git+https://github.com/caqtdm/caqtdm.git": "6e5b9741b0176b75a9f6ef377080c2dc3da7ef29"
   }
 }
