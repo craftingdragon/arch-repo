@@ -54,6 +54,7 @@ teamspeak
 visual-studio-code-bin
 grayjay-git
 mcpelauncher-linux
+mcpelauncher-ui
 antigravity
 aspire-cli
 brave-origin-bin
