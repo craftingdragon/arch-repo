@@ -159,6 +159,8 @@ def main():
 
 BUILD_SCRIPT = r'''
 printf '\nMAKEFLAGS="-j%s"\n' "$(nproc)" >> /etc/makepkg.conf
+# Extend makepkg's existing HTTP(S) retries to connection and TLS errors.
+sed -i -E '/https?::\/usr\/bin\/curl /s/ --retry / --connect-timeout 30 --retry-all-errors --retry /' /etc/makepkg.conf
 runuser -u builder -- makepkg --printsrcinfo > /tmp/srcinfo
 python - <<'PY'
 from pathlib import Path
