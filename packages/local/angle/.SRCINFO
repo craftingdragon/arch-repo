@@ -1,7 +1,7 @@
 pkgbase = angle
 	pkgdesc = A conformant OpenGL ES implementation for Windows, Mac, Linux, iOS and Android.
 	pkgver = 8154
-	pkgrel = 1
+	pkgrel = 2
 	url = https://chromium.googlesource.com/angle/angle
 	arch = x86_64
 	license = Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib
@@ -40,7 +40,7 @@ pkgbase = angle
 	depends = xxhash
 	provides = angle
 	conflicts = angle
-	source = angle::git+https://chromium.googlesource.com/angle/angle#commit=2ec7b6db14f29fe82a4e69f8037811717b9cd92f
+	source = angle::git+https://chromium.googlesource.com/angle/angle#commit=a7c669049dfa4981aa817c3132148d7e765645e2
 	source = angle.pc
 	source = gclient_args.gni
 	source = system-abseil.patch
@@ -49,9 +49,9 @@ pkgbase = angle
 	source = system-vulkan.patch
 	source = system-xxhash.patch
 	source = system-zlib-jsoncpp.patch
-	source = compression_utils_portable-4028ebf8710ee39d2286cb0f847f9b95c59f84d8.cc.b64::https://chromium.googlesource.com/chromium/src/third_party/zlib/+/4028ebf8710ee39d2286cb0f847f9b95c59f84d8/google/compression_utils_portable.cc?format=TEXT
-	source = compression_utils_portable-4028ebf8710ee39d2286cb0f847f9b95c59f84d8.h.b64::https://chromium.googlesource.com/chromium/src/third_party/zlib/+/4028ebf8710ee39d2286cb0f847f9b95c59f84d8/google/compression_utils_portable.h?format=TEXT
-	source = zlib-4028ebf8710ee39d2286cb0f847f9b95c59f84d8-LICENSE.b64::https://chromium.googlesource.com/chromium/src/third_party/zlib/+/4028ebf8710ee39d2286cb0f847f9b95c59f84d8/LICENSE?format=TEXT
+	source = compression_utils_portable-9f9f52c60a14e8e772fb561029ae0a121fef7609.cc.b64::https://chromium.googlesource.com/chromium/src/third_party/zlib/+/9f9f52c60a14e8e772fb561029ae0a121fef7609/google/compression_utils_portable.cc?format=TEXT
+	source = compression_utils_portable-9f9f52c60a14e8e772fb561029ae0a121fef7609.h.b64::https://chromium.googlesource.com/chromium/src/third_party/zlib/+/9f9f52c60a14e8e772fb561029ae0a121fef7609/google/compression_utils_portable.h?format=TEXT
+	source = zlib-9f9f52c60a14e8e772fb561029ae0a121fef7609-LICENSE.b64::https://chromium.googlesource.com/chromium/src/third_party/zlib/+/9f9f52c60a14e8e772fb561029ae0a121fef7609/LICENSE?format=TEXT
 	source = chromium-138.0.7204.49-LICENSE.b64::https://chromium.googlesource.com/chromium/src/+/refs/tags/138.0.7204.49/LICENSE?format=TEXT
 	source = build::git+https://chromium.googlesource.com/chromium/src/build.git#commit=91db6a28b4f05dbd925eba020d4e76896e48d4a8
 	source = testing::git+https://chromium.googlesource.com/chromium/src/testing#commit=934f51864343473d0b2ba2346e4fa4d6e4ca83ac
@@ -67,7 +67,7 @@ pkgbase = angle
 	sha256sums = baf61f61a72e41a65fc5d2e7627b5041abeae4d5fa736fce9d4fd8cdb9b81a18
 	sha256sums = a5c162b225693563ea2f63bffef49f13a1093339622597a43006c5e0c0a0a690
 	sha256sums = fb54bceacf43f063a6848a307e8776feb8536db1ec7e934dc6009c444dc7a6c4
-	sha256sums = a933cce44298f130692ed93dd7820bb26de792251c4b4c4677bf746f4dd9492d
+	sha256sums = 4255935493100ef0be83cdf53303765c43abccdf482a2149376903d3d465e31d
 	sha256sums = 363eddfec00830d4826f38173bd40a17eeada40a947a8d93b935371a1ae5a6d1
 	sha256sums = SKIP
 	sha256sums = SKIP

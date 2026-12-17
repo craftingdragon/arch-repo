@@ -5,7 +5,7 @@
 
 pkgname=ladybird
 epoch=1
-pkgver=2026.50.2
+pkgver=2026.51.1
 pkgrel=1
 pkgdesc='Truly independent web browser'
 arch=(x86_64)
@@ -43,9 +43,9 @@ sha256sums=(
   '1b6fda14b87f0e0c0050281e92c1491487315bbf725f6bd5e0ed7052efe3814e'
   'bb6932ddc20c0e10e74069b7598e1c7b2a00e9a6ca5cc85ec4f4ff717eb20981'
   'bdf6c0ac1eef51e9759c4d4d1ca2e44f78a48a7e301656202d29bb72e3c8dea4'
-  '7c5f2be0f84705791fe99679d489cf91aaafd01b84f5b5d1a6879fb104f8fae4'
+  '1c210c40ee80b0a64a1f7eeffddfb2ab8f9b7c11d738327d59d9c1c84f392dbf'
   'ab21267c6dd8f85fb0bcff18e9c80f6a9a4bb7d3f74b0d174c5c18325b774cd9'
-  '35f7efee244dd663ad68c395282007565c9d2f6ea3553e5e42e31ba32478d54d'
+  '12c231a98227c83d467caa4da5750eb90416ae44e55f6c518cbb355c3eea543d'
 )
 
 prepare() {

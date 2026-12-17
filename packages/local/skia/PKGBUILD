@@ -7,7 +7,7 @@
 
 pkgname=skia
 pkgver=159
-pkgrel=3
+pkgrel=4
 pkgdesc='2D graphics library for text, shapes and images'
 arch=(x86_64)
 url='https://skia.org/'
@@ -18,14 +18,14 @@ makedepends=(clang gn libx11 ninja patchelf pkgconf python vulkan-memory-allocat
 provides=('libskia.so')
 options=(!debug !lto)
 
-# Skia's chrome/m159_8154_58 branch at the Chrome 159.0.8154.58 Linux release.
-_commit=0426edc17189413179d678b2cb18ba27d97a364b
+# Skia's chrome/m159 branch at the Chrome 159.0.8154.107 Linux release.
+_commit=9512aca3e71f1f5b9d8148e3936b43e7213d3c91
 source=(
   "skia-github-$_commit.tar.gz::https://codeload.github.com/google/skia/tar.gz/$_commit"
   'system-dependencies.patch'
 )
 sha256sums=(
-  '2301797eb59693e756b1076108d64596166c02d7c60e7dc60a81c2b0231e2589'
+  '905bebef3fb15d101eb904ea19220c4fc225214818f95b4c480650ecba2a522f'
   '222b4a4db688fd9fd88dab073d74c88efe44586044b1a247ea40fa4cc19d744e'
 )
 

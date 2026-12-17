@@ -256,12 +256,13 @@ diff --git a/Services/Compositor/Rust/src/webgl/custom.rs b/Services/Compositor/
 diff --git a/Services/Compositor/Rust/src/webgl/gl_constants.rs b/Services/Compositor/Rust/src/webgl/gl_constants.rs
 --- a/Services/Compositor/Rust/src/webgl/gl_constants.rs
 +++ b/Services/Compositor/Rust/src/webgl/gl_constants.rs
-@@ -4,6 +4,7 @@
+@@ -4,7 +4,8 @@
   * SPDX-License-Identifier: BSD-2-Clause
   */
 
 +pub const GL_INVALID_OPERATION: u32 = 0x0502;
  pub const GL_NO_ERROR: u32 = 0;
+ pub const GL_NONE: u32 = 0;
  pub const GL_OUT_OF_MEMORY: u32 = 0x0505;
  pub const GL_COLOR: u32 = 0x1800;
 diff --git a/Services/Compositor/Rust/src/webgl/tests.rs b/Services/Compositor/Rust/src/webgl/tests.rs

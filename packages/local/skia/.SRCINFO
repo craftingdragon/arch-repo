@@ -1,7 +1,7 @@
 pkgbase = skia
 	pkgdesc = 2D graphics library for text, shapes and images
 	pkgver = 159
-	pkgrel = 3
+	pkgrel = 4
 	url = https://skia.org/
 	arch = x86_64
 	license = BSD-3-Clause AND Apache-2.0 AND MIT
@@ -33,9 +33,9 @@ pkgbase = skia
 	provides = libskia.so
 	options = !debug
 	options = !lto
-	source = skia-github-0426edc17189413179d678b2cb18ba27d97a364b.tar.gz::https://codeload.github.com/google/skia/tar.gz/0426edc17189413179d678b2cb18ba27d97a364b
+	source = skia-github-9512aca3e71f1f5b9d8148e3936b43e7213d3c91.tar.gz::https://codeload.github.com/google/skia/tar.gz/9512aca3e71f1f5b9d8148e3936b43e7213d3c91
 	source = system-dependencies.patch
-	sha256sums = 2301797eb59693e756b1076108d64596166c02d7c60e7dc60a81c2b0231e2589
+	sha256sums = 905bebef3fb15d101eb904ea19220c4fc225214818f95b4c480650ecba2a522f
 	sha256sums = 222b4a4db688fd9fd88dab073d74c88efe44586044b1a247ea40fa4cc19d744e
 
 pkgname = skia
