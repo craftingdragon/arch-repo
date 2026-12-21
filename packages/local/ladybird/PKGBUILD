@@ -63,8 +63,12 @@ prepare() {
     -i "$PWD/Meta/CMake/vcpkg/overlay-ports/pdfjs/0001-ladybird-embed.patch"
   printf '%s\n' '{"en-us":"en-US/viewer.ftl"}' > "$pdfjs_dir/web/locale/locale.json"
 
-  # Allow warnings introduced by newer Arch Rust releases.
-  sed -i 's/-Dwarnings //g' Meta/CMake/rust_crate.cmake
+  # Allow newer Rust warnings and remap locations embedded in runtime strings.
+  sed -i 's/^set(RUSTC_TARGET_FLAGS -Dwarnings /set(RUSTC_TARGET_FLAGS --remap-path-scope=macro "${LADYBIRD_RUST_PATH_REMAP}" /' \
+    Meta/CMake/rust_crate.cmake
+
+  # makepkg adds the GDB index before splitting debug symbols.
+  sed -i '/add_cxx_link_option_if_supported(LINKER:--gdb-index)/d' Meta/CMake/compile_options.cmake
 
   # Allow deprecation warnings from newer Arch libraries, including OpenSSL 4.
   sed -i '/^add_cxx_compile_options(-Werror)$/a add_cxx_compile_options(-Wno-error=deprecated-declarations)' \
@@ -75,13 +79,16 @@ build() {
   unset CARGO_TARGET_DIR
   export RUSTUP_TOOLCHAIN="$(sed -n 's/^channel = "\(.*\)"/\1/p' ladybird/rust-toolchain.toml)"
 
+  # Remap assertion and panic locations while leaving DWARF paths for debugedit.
+  local source_map="$srcdir=${DBGSRCDIR:-/usr/src/debug}/$pkgbase"
+
   # Keep debug line information while reducing memory use when linking WebContent.
   cmake -S ladybird -B build -G Ninja \
     -DBUILD_SHARED_LIBS=OFF \
     -DBUILD_TESTING=OFF \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_C_FLAGS=-g1 \
-    -DCMAKE_CXX_FLAGS=-g1 \
+    -DCMAKE_C_FLAGS="-g1 -fmacro-prefix-map=\"$source_map\"" \
+    -DCMAKE_CXX_FLAGS="-g1 -fmacro-prefix-map=\"$source_map\"" \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBEXECDIR=lib/ladybird \
     -DCMAKE_INSTALL_RPATH=/opt/angle/usr/lib \
@@ -90,6 +97,7 @@ build() {
     -DLADYBIRD_BASELINE_CPU_TARGET=ON \
     -DLADYBIRD_ENABLE_LTO=OFF \
     -DLADYBIRD_RESOURCE_SUBDIR=ladybird \
+    -DLADYBIRD_RUST_PATH_REMAP="--remap-path-prefix=$source_map" \
     -DLADYBIRD_VERSION="${pkgver}" \
     -DPDFJS_DIR="$srcdir/pdfjs"
 
