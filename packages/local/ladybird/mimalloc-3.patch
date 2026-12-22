@@ -1,29 +1,47 @@
 diff --git a/AK/kmalloc.cpp b/AK/kmalloc.cpp
-index f20d5c5d..2cb5eade 100644
 --- a/AK/kmalloc.cpp
 +++ b/AK/kmalloc.cpp
-@@ -124,24 +124,39 @@ void* ak_kmalloc(size_t size)
-     return mi_malloc(size);
+@@ -125,7 +125,6 @@
+         // Avoid eagerly committing segments/arenas and purge abandoned pages when threads exit.
+         mi_option_set_default(mi_option_eager_commit, 0);
+         mi_option_set_default(mi_option_arena_eager_commit, 0);
+-        mi_option_set_default(mi_option_abandoned_page_purge, 1);
+ #        elif defined(AK_OS_WINDOWS)
+         mi_option_set_default(mi_option_eager_commit, 0);
+         mi_option_set_default(mi_option_purge_delay, 100);
+@@ -155,50 +154,32 @@
+     return ptr;
  }
 
 -// A mimalloc heap belongs to the thread that made it: only that thread may allocate from it, but any thread may free
 -// its memory. When the thread exits, mimalloc deletes its heaps, and what is still allocated stays valid until freed.
-+// mimalloc 3 heaps can be shared. Each thread uses its own allocation context
-+// within the backing heap for each partition.
- static constexpr size_t PARTITION_COUNT = to_underlying(HeapPartition::String) + 1;
++// Each partition has a shared mimalloc 3 heap with a per-thread allocation context.
+ static constexpr size_t PARTITION_COUNT = to_underlying(HeapPartition::Count);
 -AK_TLS_INITIAL_EXEC static thread_local constinit mi_heap_t* s_partition_heaps[PARTITION_COUNT] {};
+-
+-static thread_local bool s_partition_heap_cleanup_has_run = false;
+-
+-struct PartitionHeapCleanup {
+-    void register_for_thread() { }
+-
+-    ~PartitionHeapCleanup()
+-    {
+-        // C++ thread-local destructors run before mimalloc's pthread key
+-        // destructor. Free the cached heaps before mimalloc tears them down.
+-        for (auto*& heap : s_partition_heaps) {
+-            if (heap) {
+-                mi_heap_delete(heap);
+-                heap = nullptr;
+-            }
 +AK_TLS_INITIAL_EXEC static thread_local constinit mi_theap_t* s_partition_heaps[PARTITION_COUNT] {};
-
--static mi_heap_t* heap_for_partition(HeapPartition partition)
++
 +static mi_theap_t* heap_for_partition(HeapPartition partition)
- {
-     if (partition == HeapPartition::General)
--        return mi_heap_get_default();
--    auto*& heap = s_partition_heaps[to_underlying(partition)];
--    if (!heap) [[unlikely]]
--        heap = mi_heap_new();
++{
++    if (partition == HeapPartition::General)
 +        return mi_theap_get_default();
 +
++    auto index = to_underlying(partition);
++    VERIFY(index < PARTITION_COUNT);
 +    static struct BackingHeaps {
 +        mi_heap_t* heaps[PARTITION_COUNT] {};
 +
@@ -31,47 +49,89 @@ index f20d5c5d..2cb5eade 100644
 +        {
 +            for (size_t i = 1; i < PARTITION_COUNT; ++i)
 +                heaps[i] = mi_heap_new();
-+        }
+         }
+-        s_partition_heap_cleanup_has_run = true;
 +    } const backing_heaps;
 +
-+    auto index = to_underlying(partition);
 +    auto*& heap = s_partition_heaps[index];
 +    if (!heap) [[unlikely]] {
 +        if (auto* backing_heap = backing_heaps.heaps[index])
 +            heap = mi_heap_theap(backing_heap);
-+    }
+     }
+-};
+-
+-// A destructor is required here because mimalloc deletes heaps at thread exit.
+-#    if defined(__clang__)
+-#        pragma clang diagnostic push
+-#        pragma clang diagnostic ignored "-Wexit-time-destructors"
+-#    endif
+-AK_TLS_INITIAL_EXEC static thread_local PartitionHeapCleanup s_partition_heap_cleanup;
+-#    if defined(__clang__)
+-#        pragma clang diagnostic pop
+-#    endif
+-
+-static mi_heap_t* heap_for_partition(HeapPartition partition)
+-{
+-    if (partition == HeapPartition::General)
+-        return mi_heap_get_default();
+-    VERIFY(static_cast<size_t>(partition) < PARTITION_COUNT);
+-    if (!s_partition_heap_cleanup_has_run)
+-        s_partition_heap_cleanup.register_for_thread();
+-    auto*& heap = s_partition_heaps[to_underlying(partition)];
+-    if (!heap) [[unlikely]]
+-        heap = mi_heap_new();
      return heap;
  }
 
+@@ -207,7 +188,7 @@
+     AK::Checked<size_t> bytes = count;
+     bytes *= size;
+     auto* heap = bytes.has_overflow() ? nullptr : heap_for_partition(partition);
+-    auto* ptr = heap ? mi_heap_zalloc(heap, bytes.value()) : nullptr;
++    auto* ptr = heap ? mi_theap_zalloc(heap, bytes.value()) : nullptr;
+ #    ifdef ENABLE_ALLOCATION_TRACING
+     Trace::record(Trace::Operation::Calloc, partition, ptr, size, count);
+ #    endif
+@@ -217,7 +198,7 @@
  void* ak_kmalloc(HeapPartition partition, size_t size)
  {
--    return mi_heap_malloc(heap_for_partition(partition), size);
-+    auto* heap = heap_for_partition(partition);
-+    return heap ? mi_theap_malloc(heap, size) : nullptr;
- }
-
- void* ak_kmalloc_aligned(size_t size, size_t alignment)
-@@ -151,7 +166,8 @@ void* ak_kmalloc_aligned(size_t size, size_t alignment)
-
- void* ak_kmalloc_aligned(HeapPartition partition, size_t size, size_t alignment)
- {
--    return mi_heap_malloc_aligned(heap_for_partition(partition), size, alignment);
-+    auto* heap = heap_for_partition(partition);
-+    return heap ? mi_theap_malloc_aligned(heap, size, alignment) : nullptr;
- }
-
+     auto* heap = heap_for_partition(partition);
+-    auto* ptr = heap ? mi_heap_malloc(heap, size) : nullptr;
++    auto* ptr = heap ? mi_theap_malloc(heap, size) : nullptr;
+ #    ifdef ENABLE_ALLOCATION_TRACING
+     Trace::record(Trace::Operation::Allocate, partition, ptr, size);
+ #    endif
+@@ -239,9 +220,9 @@
+     void* ptr = nullptr;
+     if (heap) {
+         if (alignment <= alignof(void*) && is_power_of_two(alignment))
+-            ptr = mi_heap_malloc(heap, max(size, alignment));
++            ptr = mi_theap_malloc(heap, max(size, alignment));
+         else
+-            ptr = mi_heap_malloc_aligned(heap, size, alignment);
++            ptr = mi_theap_malloc_aligned(heap, size, alignment);
+     }
+ #    ifdef ENABLE_ALLOCATION_TRACING
+     Trace::record(Trace::Operation::Aligned, partition, ptr, size, alignment, origin);
+@@ -257,7 +238,7 @@
  void* ak_krealloc(void* ptr, size_t size)
-@@ -161,7 +177,8 @@ void* ak_krealloc(void* ptr, size_t size)
-
- void* ak_krealloc(HeapPartition partition, void* ptr, size_t size)
  {
--    return mi_heap_realloc(heap_for_partition(partition), ptr, size);
-+    auto* heap = heap_for_partition(partition);
+ #    ifdef ENABLE_ALLOCATION_TRACING
+-    return Trace::reallocate(HeapPartition::General, ptr, size, mi_heap_get_default());
++    return Trace::reallocate(HeapPartition::General, ptr, size, mi_theap_get_default());
+ #    else
+     return mi_realloc(ptr, size);
+ #    endif
+@@ -269,7 +250,7 @@
+     return Trace::reallocate(partition, ptr, size, heap_for_partition(partition));
+ #    else
+     auto* heap = heap_for_partition(partition);
+-    return heap ? mi_heap_realloc(heap, ptr, size) : nullptr;
 +    return heap ? mi_theap_realloc(heap, ptr, size) : nullptr;
+ #    endif
  }
 
- size_t ak_kmalloc_usable_size(void const* ptr)
-@@ -179,7 +196,7 @@ void ak_kmalloc_collect()
+@@ -292,7 +273,7 @@
      // mi_collect() only visits the calling thread's default heap, so its partitions have to be collected separately.
      for (auto* heap : s_partition_heaps) {
          if (heap)
@@ -80,3 +140,69 @@ index f20d5c5d..2cb5eade 100644
      }
 
      mi_collect(true);
+@@ -303,10 +284,7 @@
+
+ void ak_kmalloc_did_fork()
+ {
+-    // mimalloc scrambles the links between free blocks with keys that it takes from a random number generator of each
+-    // heap. The fork copied the state of those generators, so this process would give its new pages the same keys as
+-    // every other copy.
+-    mi_thread_reseed_heaps();
++    // The system mimalloc handles fork internally. Renderer zygotes are disabled.
+ }
+
+ // MADV_FREE leaves the pages in this process until the system runs short of memory. That pays off when they get reused
+diff --git a/AK/AllocationTrace.cpp b/AK/AllocationTrace.cpp
+--- a/AK/AllocationTrace.cpp
++++ b/AK/AllocationTrace.cpp
+@@ -177,11 +177,11 @@
+         append(operation, partition, ptr, size, argument, origin);
+ }
+
+-void* reallocate(HeapPartition partition, void* ptr, size_t size, mi_heap_t* heap, Origin origin)
++void* reallocate(HeapPartition partition, void* ptr, size_t size, mi_theap_t* heap, Origin origin)
+ {
+     TraceLock lock;
+     auto old_address = reinterpret_cast<FlatPtr>(ptr);
+-    auto* result = heap ? mi_heap_realloc(heap, ptr, size) : nullptr;
++    auto* result = heap ? mi_theap_realloc(heap, ptr, size) : nullptr;
+     lock.saved_errno = errno;
+     if (lock.active)
+         append(Operation::Reallocate, partition, result, size, old_address, origin);
+diff --git a/AK/AllocationTrace.h b/AK/AllocationTrace.h
+--- a/AK/AllocationTrace.h
++++ b/AK/AllocationTrace.h
+@@ -34,7 +34,7 @@
+ };
+
+ void record(Operation, HeapPartition, void*, size_t, size_t argument = 0, Origin = Origin::AK);
+-void* reallocate(HeapPartition, void*, size_t, mi_heap_t*, Origin = Origin::AK);
++void* reallocate(HeapPartition, void*, size_t, mi_theap_t*, Origin = Origin::AK);
+ #endif
+
+ }
+diff --git a/Libraries/LibWebView/BrowserArguments.h b/Libraries/LibWebView/BrowserArguments.h
+--- a/Libraries/LibWebView/BrowserArguments.h
++++ b/Libraries/LibWebView/BrowserArguments.h
+@@ -57,7 +57,8 @@
+     bool disable_http_disk_cache { false };
+     bool disable_content_blocker { false };
+     bool disable_sandbox { false };
+-    bool disable_zygote { false };
++    // The system mimalloc lacks Ladybird's post-fork heap reseeding hook.
++    bool disable_zygote { true };
+     bool force_video_decoder_server { false };
+     Vector<ByteString> content_blocker_list_paths;
+     Optional<StringView> resource_substitution_map_path;
+diff --git a/Libraries/LibWebView/Options.h b/Libraries/LibWebView/Options.h
+--- a/Libraries/LibWebView/Options.h
++++ b/Libraries/LibWebView/Options.h
+@@ -124,7 +124,7 @@
+     Optional<u16> devtools_port;
+     EnableContentBlocker enable_content_blocker { EnableContentBlocker::Yes };
+     DisableSandbox disable_sandbox { DisableSandbox::No };
+-    DisableZygote disable_zygote { DisableZygote::No };
++    DisableZygote disable_zygote { DisableZygote::Yes };
+     ForceVideoDecoderServer force_video_decoder_server { ForceVideoDecoderServer::No };
+     Vector<ByteString> content_blocker_list_paths {};
+     // How much memory a WebContent process may use before it is ended. Zero means that there is no limit, and no value

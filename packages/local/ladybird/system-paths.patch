@@ -15,15 +15,15 @@ diff --git a/Libraries/LibSandbox/CMakeLists.txt b/Libraries/LibSandbox/CMakeLis
 diff --git a/Libraries/LibSandbox/Sandbox.cpp b/Libraries/LibSandbox/Sandbox.cpp
 --- a/Libraries/LibSandbox/Sandbox.cpp
 +++ b/Libraries/LibSandbox/Sandbox.cpp
-@@ -13,6 +13,7 @@
- #    include <AK/LexicalPath.h>
+@@ -14,6 +14,7 @@
  #    include <AK/ScopeGuard.h>
+ #    include <AK/StringBuilder.h>
  #    include <AK/Vector.h>
 +#    include <LibCore/System.h>
  #    include <LibSandbox/FileBroker.h>
  #    include <dirent.h>
  #    include <errno.h>
-@@ -121,6 +122,35 @@
+@@ -127,6 +128,35 @@
 
      TRY(paths.try_append({ move(path_bytes), access, is_directory }));
      return {};
