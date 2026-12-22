@@ -40,7 +40,7 @@ diff --git a/AK/kmalloc.cpp b/AK/kmalloc.cpp
 +    if (partition == HeapPartition::General)
 +        return mi_theap_get_default();
 +
-+    auto index = to_underlying(partition);
++    auto index = static_cast<size_t>(partition);
 +    VERIFY(index < PARTITION_COUNT);
 +    static struct BackingHeaps {
 +        mi_heap_t* heaps[PARTITION_COUNT] {};
