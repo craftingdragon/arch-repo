@@ -2,6 +2,6 @@
   "commit": "77c7257c5009f38f01bc501c3a16792eaf430d73",
   "digest": "6c4e0628911d0bc1f14cc247babb18dd48c9ad3573996befcba81a06a0b4ffa8",
   "vcs_sources": {
-    "grayjay::git+https://gitlab.futo.org/videostreaming/Grayjay.Desktop.git": "7a679c1a26c2ed0adbc3a4bc28bfaaf70707533f"
+    "grayjay::git+https://gitlab.futo.org/videostreaming/Grayjay.Desktop.git": "2737a7b7719db4942e0adc52d1790a63fa818f34"
   }
 }
