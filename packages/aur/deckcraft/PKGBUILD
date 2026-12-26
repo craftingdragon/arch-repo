@@ -15,7 +15,7 @@ depends=(alsa-lib
 makedepends=(cargo)
 _archive="$pkgname-$pkgver"
 source=("$_url/archive/refs/tags/v$pkgver/$_archive.tar.gz")
-sha256sums=('f88fa53879f848858ed533ff0e12649704f4d989bf2b38fdace3702ef0f73c28')
+sha256sums=('059190a8972cf7f4954cec6d0903422e571fb7ea71717fe2ca426d18fdd6b124')
 
 _srcenv() {
 	cd "$_archive"
