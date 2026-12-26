@@ -213,7 +213,7 @@ printf 'container setup and dependencies: %ss\n' "$SECONDS" > /result/timings
 pkgbase=$(sed -n 's/^pkgbase = //p' /tmp/srcinfo)
 jobs=$(nproc)
 build_env=(PKGEXT=.pkg.tar.zst CMAKE_BUILD_PARALLEL_LEVEL="$jobs" CARGO_BUILD_JOBS="$jobs")
-if [[ "$pkgbase" == pdfcraft || "$pkgbase" == wordcraft ]]; then
+if [[ "$pkgbase" == deckcraft || "$pkgbase" == pdfcraft || "$pkgbase" == wordcraft ]]; then
   # These PKGBUILDs enable thin LTO when makepkg's lto option is enabled.
   printf "\nOPTIONS+=('!lto')\n" >> /etc/makepkg.conf
   build_env+=(CARGO_PROFILE_RELEASE_LTO=false)
