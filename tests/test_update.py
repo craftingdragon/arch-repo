@@ -1,5 +1,12 @@
 import importlib.util
+import io
+import json
+from pathlib import Path
+import subprocess
+import tempfile
 import unittest
+from unittest.mock import patch
+from urllib.error import URLError
 
 spec = importlib.util.spec_from_file_location('updater', 'scripts/update-aur.py')
 updater = importlib.util.module_from_spec(spec)
@@ -17,6 +24,94 @@ class UpdateTests(unittest.TestCase):
     def test_snapshot_digest(self):
         self.assertEqual(updater.digest({'a': b'1', 'b': b'2'}), updater.digest({'b': b'2', 'a': b'1'}))
         self.assertNotEqual(updater.digest({'a': b'1'}), updater.digest({'a': b'2'}))
+
+
+class DeletionTests(unittest.TestCase):
+    def test_missing_bases_require_exact_match_and_keep_split_packages(self):
+        info = {'version': 5, 'type': 'multiinfo', 'resultcount': 2, 'results': [
+            {'Name': 'normal', 'PackageBase': 'normal'},
+            {'Name': 'removed', 'PackageBase': 'different-base'},
+        ]}
+        with patch.object(updater, 'aur_rpc', side_effect=[
+            info, ['split', 'split-git'], ['removed-git'],
+        ]) as rpc:
+            self.assertEqual(updater.missing_bases(['normal', 'split', 'removed']), ['removed'])
+        self.assertEqual(rpc.call_args.args[0], {'type': 'suggest-pkgbase', 'arg': 'removed'})
+
+    def test_rpc_failure_prevents_proposals_even_after_a_missing_base(self):
+        empty_info = b'{"version":5,"type":"multiinfo","resultcount":0,"results":[]}'
+        for response in (URLError('unreachable'), io.BytesIO(b'<html>blocked</html>'),
+                         io.BytesIO(b'{"type":"error","error":"rate limit"}')):
+            with self.subTest(response=response), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / 'aur.txt').write_text('missing\nunchecked\n')
+                with (patch.dict(updater.os.environ, {'GITHUB_REPOSITORY': 'owner/repo'}),
+                      patch.object(updater.Path, 'cwd', return_value=root),
+                      patch.object(updater, 'urlopen', side_effect=[
+                          io.BytesIO(empty_info), io.BytesIO(b'[]'), response,
+                      ]),
+                      patch.object(updater, 'propose_removal') as propose):
+                    with self.assertRaisesRegex(RuntimeError, 'AUR RPC'):
+                        updater.check_deletions()
+                    propose.assert_not_called()
+
+    def test_truncated_package_base_suggestions_fail(self):
+        with patch.object(updater, 'aur_rpc', side_effect=[
+            {'version': 5, 'type': 'multiinfo', 'resultcount': 0, 'results': []},
+            [f'missing-{i}' for i in range(20)],
+        ]):
+            with self.assertRaisesRegex(RuntimeError, 'truncated'):
+                updater.missing_bases(['missing'])
+
+    def test_removal_proposal_recovers_after_pr_creation_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'checkout'
+            remote = str(Path(tmp) / 'remote.git')
+            root.mkdir()
+            git = updater.run
+            git('git', 'init', '-qb', 'master', cwd=root)
+            git('git', 'config', 'user.name', 'Test', cwd=root)
+            git('git', 'config', 'user.email', 'test@example.invalid', cwd=root)
+            (root / 'aur.txt').write_text('# Keep this\nexample # remove this entry\nother\n')
+            for base in ('example', 'other'):
+                recipe = root / 'packages' / 'aur' / base / 'PKGBUILD'
+                recipe.parent.mkdir(parents=True)
+                recipe.write_text(f'pkgname={base}\n')
+                lock = root / updater.lock_path(base)
+                lock.parent.mkdir(exist_ok=True)
+                lock.write_text('{}\n')
+            git('git', 'add', '.', cwd=root)
+            git('git', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Fixture', cwd=root)
+            git('git', 'clone', '-q', '--bare', str(root), remote)
+
+            pr_attempts = []
+
+            def run(*args, cwd=None):
+                if args[:3] == ('gh', 'pr', 'list'):
+                    return json.dumps([{'number': 42}] if len(pr_attempts) == 2 else [])
+                if args[:3] == ('gh', 'pr', 'create'):
+                    pr_attempts.append(args)
+                    if len(pr_attempts) == 1:
+                        raise subprocess.CalledProcessError(1, 'gh pr create')
+                    return 'https://github.com/owner/repo/pull/42'
+                if args[:2] == ('git', 'commit'):
+                    args = ('git', '-c', 'commit.gpgsign=false', *args[1:])
+                return git(*(remote if arg == 'https://github.com/owner/repo.git' else arg for arg in args),
+                           cwd=cwd)
+
+            branch = 'aur-remove/example'
+            with patch.object(updater, 'run', side_effect=run):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    updater.propose_removal(root, 'owner/repo', 'example')
+                first = git('git', 'rev-parse', branch, cwd=remote)
+                updater.propose_removal(root, 'owner/repo', 'example')
+                updater.propose_removal(root, 'owner/repo', 'example')
+            self.assertEqual(len(pr_attempts), 2)
+            self.assertEqual(git('git', 'rev-parse', branch, cwd=remote), first)
+            self.assertEqual(git('git', 'show', f'{branch}:aur.txt', cwd=remote), '# Keep this\nother')
+            self.assertEqual(git('git', 'diff', '--name-status', f'master..{branch}', cwd=remote).splitlines(),
+                             ['D\t.aur-locks/example.json', 'M\taur.txt', 'D\tpackages/aur/example/PKGBUILD'])
+            self.assertEqual(git('git', 'status', '--porcelain', cwd=root), '')
 
 
 class ProposalRecoveryTests(unittest.TestCase):

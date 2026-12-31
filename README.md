@@ -50,6 +50,11 @@ daily at 00:00 UTC and opens pull requests when their recipes or tracked Git
 sources change. It can also be run manually from GitHub Actions. Scheduled runs
 may start later than the configured time.
 
+The removal workflow checks the AUR RPC every Sunday at 02:17 UTC and opens a
+pull request for each missing package base. If the RPC check fails, the run
+stops before opening any removal pull requests. The workflow can also be run
+manually.
+
 AUR recipes live in `packages/aur/`. Each import has a commit and snapshot digest
 in `.aur-locks/`; AUR `-git` packages also record the reviewed upstream revisions.
 The updater reads recipe files without executing them. Changes still need review

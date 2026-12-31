@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Import AUR trees through PRs without evaluating recipe code."""
 import hashlib
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import tempfile
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
+from urllib.request import urlopen
+
+
+AUR_RPC = 'https://aur.archlinux.org/rpc/'
 
 
 def run(*args, cwd=None):
@@ -210,6 +215,103 @@ def ensure_pr(repo, branch, base, commit, existing, vcs_sources=None, previous_v
             '--title', f'AUR: update {base}', '--body', body)
 
 
+def aur_rpc(params):
+    try:
+        with urlopen(AUR_RPC + '?' + urlencode({'v': 5, **params}, doseq=True), timeout=30) as response:
+            data = json.load(response)
+    except (OSError, ValueError, HTTPException) as error:
+        raise RuntimeError(f'AUR RPC {params["type"]} request failed: {error}') from error
+    if isinstance(data, dict) and data.get('type') == 'error':
+        raise RuntimeError(f'AUR RPC {params["type"]} returned an error: {data.get("error")}')
+    return data
+
+
+def missing_bases(bases):
+    found = set()
+    for start in range(0, len(bases), 50):
+        batch = bases[start:start + 50]
+        data = aur_rpc({'type': 'info', 'arg[]': batch})
+        if (not isinstance(data, dict) or data.get('version') != 5
+                or data.get('type') != 'multiinfo' or not isinstance(data.get('results'), list)
+                or data.get('resultcount') != len(data['results'])):
+            raise RuntimeError('Unexpected AUR RPC info response')
+        for result in data['results']:
+            if (not isinstance(result, dict) or result.get('Name') not in batch
+                    or not isinstance(result.get('PackageBase'), str) or not result['PackageBase']):
+                raise RuntimeError('Invalid package in AUR RPC info response')
+            found.add(result['PackageBase'])
+
+    missing = []
+    for base in bases:
+        if base in found:
+            continue
+        # A split package can have a base name that is not itself a package name.
+        suggestions = aur_rpc({'type': 'suggest-pkgbase', 'arg': base})
+        if not isinstance(suggestions, list) or not all(isinstance(name, str) for name in suggestions):
+            raise RuntimeError(f'{base}: unexpected AUR RPC package base response')
+        if base not in suggestions:
+            if len(suggestions) >= 20:
+                raise RuntimeError(f'{base}: AUR RPC package base suggestions are truncated')
+            missing.append(base)
+    return missing
+
+
+def propose_removal(root, repo, base):
+    branch = f'aur-remove/{base}'
+    if json.loads(run('gh', 'pr', 'list', '--repo', repo, '--state', 'open',
+                      '--base', 'master', '--head', branch, '--json', 'number')):
+        print(f'{base}: removal already proposed')
+        return
+
+    remote = f'https://github.com/{repo}.git'
+    ref = f'refs/heads/{branch}'
+    with tempfile.TemporaryDirectory() as tmp:
+        checkout = Path(tmp)
+        run('git', 'clone', '--quiet', '--no-hardlinks', str(root), str(checkout))
+        run('git', 'checkout', '-b', branch, 'origin/master', cwd=checkout)
+        tracking = checkout / 'aur.txt'
+        tracking.write_text(''.join(
+            line for line in tracking.read_text().splitlines(keepends=True)
+            if line.split('#', 1)[0].strip() != base
+        ))
+        run('git', 'add', '--', 'aur.txt', cwd=checkout)
+        run('git', 'rm', '-r', '--ignore-unmatch', '--', f'packages/aur/{base}',
+            lock_path(base), cwd=checkout)
+        intended_tree = run('git', 'write-tree', cwd=checkout)
+        advertised = run('git', 'ls-remote', '--heads', remote, ref, cwd=checkout)
+        already_pushed = False
+        if advertised:
+            run('git', 'fetch', '--quiet', remote, ref, cwd=checkout)
+            head = run('git', 'rev-parse', 'FETCH_HEAD', cwd=checkout)
+            if head != advertised.split()[0]:
+                raise RuntimeError(f'{base}: removal branch changed during fetch')
+            if run('git', 'merge-base', 'HEAD', head, cwd=checkout) != head:
+                # A previous push may have succeeded even if PR creation failed.
+                tree = run('git', 'merge-tree', '--write-tree', 'HEAD', head, cwd=checkout)
+                if tree != intended_tree:
+                    raise RuntimeError(f'{base}: existing removal branch has different changes')
+                already_pushed = True
+        if not already_pushed:
+            run('git', 'config', 'user.name', 'github-actions[bot]', cwd=checkout)
+            run('git', 'config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com', cwd=checkout)
+            run('git', 'commit', '-qm', f'aur-bot: remove {base}', cwd=checkout)
+            run('git', 'push', remote, f'HEAD:{ref}', cwd=checkout)
+        run('gh', 'pr', 'create', '--repo', repo, '--base', 'master', '--head', branch,
+            '--title', f'AUR: remove {base}',
+            '--body', f'The AUR RPC no longer lists the package base `{base}`. '
+                      'Please verify the removal before merging this pull request.', cwd=checkout)
+
+
+def check_deletions():
+    root = Path.cwd()
+    repo = os.environ['GITHUB_REPOSITORY']
+    bases = names((root / 'aur.txt').read_text())
+    missing = missing_bases(bases)
+    print(f'AUR RPC checked {len(bases)} package bases and found {len(missing)} missing')
+    for base in missing:
+        propose_removal(root, repo, base)
+
+
 def main():
     import vcs
     import reuse
@@ -273,4 +375,11 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check-deletions', action='store_true', help='propose removals using the AUR RPC')
+    if parser.parse_args().check_deletions:
+        check_deletions()
+    else:
+        main()
