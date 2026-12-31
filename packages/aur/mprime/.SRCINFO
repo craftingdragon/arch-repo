@@ -1,0 +1,21 @@
+pkgbase = mprime
+	pkgdesc = A GIMPS, distributed computing project client, dedicated to finding Mersenne primes.
+	pkgver = 30.19.21
+	pkgrel = 1
+	epoch = 2
+	url = http://www.mersenne.org
+	arch = x86_64
+	license = custom
+	makedepends = boost
+	depends = curl
+	depends = gmp
+	depends = hwloc
+	depends = libgcc
+	depends = libstdc++
+	conflicts = mprime-bin
+	source = https://www.mersenne.org/download/software//v30/30.19/p95v3019b21.source.zip
+	source = 0001-makefile-fix-build-for-Arch-Linux.patch
+	b2sums = d1321fd9018aeedb84237e51a31136ac42874669b3e2e7d632e491aeae4a8786a1b8f4ba7f96fd676800c955d5c4ac3d42dd7c45ab1422062a49e3a91eda5975
+	b2sums = 524d09fc9670d1d7cfb0550335de0f55e6b5caa3a65588b4725a2c6cbbedb704f179fdb13e28de4a6db784c4529f9ccb4a54b401c7c82b8edad4110fe1c0c784
+
+pkgname = mprime
