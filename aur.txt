@@ -58,6 +58,11 @@ grayjay-git
 mcpelauncher-linux
 mcpelauncher-ui
 antigravity
+antigravity-cli
+geekbench
+vkbasalt
+mprime
+rusty-teams
 aspire-cli
 brave-origin-bin
 epic-games-launcher-bin
