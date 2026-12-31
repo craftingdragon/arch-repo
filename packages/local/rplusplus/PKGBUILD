@@ -2,13 +2,13 @@
 # Maintainer: craftingDragon7
 pkgname=rplusplus
 pkgver=0.3.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Experimental Cargo-free Rust compiler driver and native CMake integration'
 arch=('x86_64')
 url='https://github.com/craftingdragon/rplusplus'
 license=('GPL-3.0-or-later')
 # rustup provides unversioned rust. CMake checks the selected rustc version.
-depends=('rust' 'cmake>=3.25' 'gcc-libs')
+depends=('rust' 'cmake>=3.25' 'libgcc')
 makedepends=('ninja' 'python')
 optdepends=('rust-analyzer: Rust IDE analysis'
             'rust-src: matching Rust library sources for IDE navigation'

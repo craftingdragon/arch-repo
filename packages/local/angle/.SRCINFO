@@ -1,7 +1,7 @@
 pkgbase = angle
 	pkgdesc = A conformant OpenGL ES implementation for Windows, Mac, Linux, iOS and Android.
 	pkgver = 8154
-	pkgrel = 2
+	pkgrel = 3
 	url = https://chromium.googlesource.com/angle/angle
 	arch = x86_64
 	license = Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib
@@ -32,7 +32,7 @@ pkgbase = angle
 	depends = libjpeg-turbo
 	depends = fontconfig
 	depends = harfbuzz
-	depends = gcc-libs
+	depends = libstdc++
 	depends = libwebp
 	depends = glibc
 	depends = vulkan-icd-loader

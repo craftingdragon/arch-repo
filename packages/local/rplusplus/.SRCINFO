@@ -1,7 +1,7 @@
 pkgbase = rplusplus
 	pkgdesc = Experimental Cargo-free Rust compiler driver and native CMake integration
 	pkgver = 0.3.0
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/craftingdragon/rplusplus
 	arch = x86_64
 	license = GPL-3.0-or-later
@@ -9,7 +9,7 @@ pkgbase = rplusplus
 	makedepends = python
 	depends = rust
 	depends = cmake>=3.25
-	depends = gcc-libs
+	depends = libgcc
 	optdepends = rust-analyzer: Rust IDE analysis
 	optdepends = rust-src: matching Rust library sources for IDE navigation
 	optdepends = clang: clangd for C and C++ IDE analysis

@@ -78,4 +78,3 @@ mullvad-vpn-bin
 thunderbird-beta-bin
 xmind
 grub-theme-minegrub-git
-rate-mirrors
