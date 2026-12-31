@@ -1,6 +1,6 @@
 pkgbase = ladybird
 	pkgdesc = Truly independent web browser
-	pkgver = 2026.53.0
+	pkgver = 2026.53.1
 	pkgrel = 1
 	epoch = 1
 	url = https://github.com/LadybirdBrowser/ladybird
@@ -62,7 +62,7 @@ pkgbase = ladybird
 	options = !buildflags
 	options = !staticlibs
 	options = !emptydirs
-	source = git+https://github.com/LadybirdBrowser/ladybird#tag=2026.53.0
+	source = git+https://github.com/LadybirdBrowser/ladybird#tag=2026.53.1
 	source = gcc-build.patch
 	source = arch-dependencies.patch
 	source = shared-wuffs.patch
@@ -73,7 +73,7 @@ pkgbase = ladybird
 	sha256sums = 4065634ed192973510df368f9148a19fbf4f2ebd1d7681c53163fa6f70f0412d
 	sha256sums = 1b6fda14b87f0e0c0050281e92c1491487315bbf725f6bd5e0ed7052efe3814e
 	sha256sums = 156be3a29858809e2902d301bb4f2e7c3693e8ddf39720ac40b9b77d3857914c
-	sha256sums = 484ec78c72348f9d3c9eedf00f93c684c561c94f829ff28777f788e07bd72307
+	sha256sums = 498a95705b51b73590647fc44881a6532e9fac538ed2cdf028c9a05a2b693c3e
 	sha256sums = ab21267c6dd8f85fb0bcff18e9c80f6a9a4bb7d3f74b0d174c5c18325b774cd9
 	sha256sums = 12c231a98227c83d467caa4da5750eb90416ae44e55f6c518cbb355c3eea543d
 

@@ -15,10 +15,10 @@ diff --git a/Libraries/LibSandbox/CMakeLists.txt b/Libraries/LibSandbox/CMakeLis
 diff --git a/Libraries/LibSandbox/Sandbox.cpp b/Libraries/LibSandbox/Sandbox.cpp
 --- a/Libraries/LibSandbox/Sandbox.cpp
 +++ b/Libraries/LibSandbox/Sandbox.cpp
-@@ -14,6 +14,7 @@
- #    include <AK/ScopeGuard.h>
- #    include <AK/StringBuilder.h>
+@@ -16,6 +16,7 @@
  #    include <AK/Vector.h>
+ #    include <LibCore/DirIterator.h>
+ #    include <LibCore/Handle.h>
 +#    include <LibCore/System.h>
  #    include <LibSandbox/FileBroker.h>
  #    include <dirent.h>
