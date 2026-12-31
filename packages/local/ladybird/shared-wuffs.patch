@@ -1,6 +1,8 @@
---- a/Libraries/LibGfx/ImageFormats/GIFLoader.cpp
-+++ b/Libraries/LibGfx/ImageFormats/GIFLoader.cpp
-@@ -16,16 +16,3 @@
+--- a/Libraries/LibImageDecoders/GIFShim.cpp
++++ b/Libraries/LibImageDecoders/GIFShim.cpp
+@@ -8,16 +8,6 @@
+ #include <AK/NonnullOwnPtr.h>
+ #include <LibImageDecoders/RustFFI.h>
 
 -#define WUFFS_IMPLEMENTATION
 -
@@ -13,68 +15,73 @@
 -#define WUFFS_CONFIG__MODULE__LZW
 -
  #include <wuffs/wuffs-v0.3.c>
--
--template<>
--constexpr bool AllocatedWithSystemAllocator<wuffs_gif__decoder> = true;
 
-@@ -55,3 +42,3 @@
+ // The functions that Libraries/LibImageDecoders/Rust/src/gif.rs decodes GIFs with.
+@@ -27,7 +17,7 @@
+ struct Decoder {
+     AK_ALLOC_WITH_KMALLOC;
 
--    OwnPtr<wuffs_gif__decoder> decoder;
+-    wuffs_gif__decoder decoder;
 +    wuffs_gif__decoder::unique_ptr decoder { nullptr, &free };
-     wuffs_base__io_buffer io_buffer {};
-@@ -66,11 +53,9 @@
-
--static ErrorOr<NonnullOwnPtr<wuffs_gif__decoder>> create_decoder(ReadonlyBytes data, wuffs_base__io_buffer& io_buffer, wuffs_base__image_config& out_image_config)
--{
--    auto decoder = TRY(adopt_nonnull_own_or_enomem(new (nothrow) wuffs_gif__decoder()));
--
--    auto status = wuffs_gif__decoder__initialize(decoder.ptr(), sizeof__wuffs_gif__decoder(), WUFFS_VERSION, WUFFS_INITIALIZE__ALREADY_ZEROED);
+     wuffs_base__io_buffer data;
+     wuffs_base__pixel_config canvas_config;
+     ByteBuffer work_buffer;
+@@ -41,14 +31,14 @@
+ extern "C" void* ladybird_gif_open(ReadonlyBytes data, Gfx::IntSize* size)
+ {
+     auto decoder = make<Decoder>();
+-    auto status = wuffs_gif__decoder__initialize(&decoder->decoder, sizeof__wuffs_gif__decoder(), WUFFS_VERSION, WUFFS_INITIALIZE__ALREADY_ZEROED);
 -    if (!wuffs_base__status__is_ok(&status))
--        return error_from_wuffs_status(status);
--
--    wuffs_gif__decoder__set_quirk_enabled(decoder.ptr(), WUFFS_GIF__QUIRK_IGNORE_TOO_MUCH_PIXEL_DATA, true);
-+static ErrorOr<wuffs_gif__decoder::unique_ptr> create_decoder(ReadonlyBytes data, wuffs_base__io_buffer& io_buffer, wuffs_base__image_config& out_image_config)
-+{
-+    auto decoder = wuffs_gif__decoder::alloc();
-+    if (!decoder)
-+        return Error::from_errno(ENOMEM);
-+
-+    wuffs_gif__decoder__set_quirk_enabled(decoder.get(), WUFFS_GIF__QUIRK_IGNORE_TOO_MUCH_PIXEL_DATA, true);
++    decoder->decoder = wuffs_gif__decoder::alloc();
++    if (!decoder->decoder)
+         return nullptr;
+-    wuffs_gif__decoder__set_quirk_enabled(&decoder->decoder, WUFFS_GIF__QUIRK_IGNORE_TOO_MUCH_PIXEL_DATA, true);
++    wuffs_gif__decoder__set_quirk_enabled(decoder->decoder.get(), WUFFS_GIF__QUIRK_IGNORE_TOO_MUCH_PIXEL_DATA, true);
 
-@@ -78,3 +63,3 @@
-
--    status = wuffs_gif__decoder__decode_image_config(decoder.ptr(), &out_image_config, &io_buffer);
-+    auto status = wuffs_gif__decoder__decode_image_config(decoder.get(), &out_image_config, &io_buffer);
+     decoder->data = wuffs_base__ptr_u8__reader(const_cast<u8*>(data.data()), data.size(), true);
+     auto image_config = wuffs_base__null_image_config();
+-    status = wuffs_gif__decoder__decode_image_config(&decoder->decoder, &image_config, &decoder->data);
++    auto status = wuffs_gif__decoder__decode_image_config(decoder->decoder.get(), &image_config, &decoder->data);
      if (!wuffs_base__status__is_ok(&status))
-@@ -93,3 +78,3 @@
-         auto frame_config = wuffs_base__null_frame_config();
--        auto status = wuffs_gif__decoder__decode_frame_config(decoder.ptr(), &frame_config, &io_buffer);
-+        auto status = wuffs_gif__decoder__decode_frame_config(decoder.get(), &frame_config, &io_buffer);
-         if (status.repr == wuffs_base__note__end_of_data)
-@@ -113,3 +98,3 @@
+         return nullptr;
 
--    context.loop_count = wuffs_gif__decoder__num_animation_loops(decoder.ptr());
-+    context.loop_count = wuffs_gif__decoder__num_animation_loops(decoder.get());
-
-@@ -146,3 +131,3 @@
-
--        auto work_buffer_length = wuffs_gif__decoder__workbuf_len(context.decoder.ptr()).max_incl;
-+        auto work_buffer_length = wuffs_gif__decoder__workbuf_len(context.decoder.get()).max_incl;
-         context.work_buffer = TRY(ByteBuffer::create_uninitialized(work_buffer_length));
-@@ -175,3 +160,3 @@
+@@ -69,7 +59,7 @@
+ {
+     auto& decoder = *static_cast<Decoder*>(opaque_decoder);
      auto frame_config = wuffs_base__null_frame_config();
--    auto status = wuffs_gif__decoder__decode_frame_config(context.decoder.ptr(), &frame_config, &context.io_buffer);
-+    auto status = wuffs_gif__decoder__decode_frame_config(context.decoder.get(), &frame_config, &context.io_buffer);
+-    auto status = wuffs_gif__decoder__decode_frame_config(&decoder.decoder, &frame_config, &decoder.data);
++    auto status = wuffs_gif__decoder__decode_frame_config(decoder.decoder.get(), &frame_config, &decoder.data);
+     if (status.repr == wuffs_base__note__end_of_data)
+         return GifStatus::EndOfFile;
      if (!wuffs_base__status__is_ok(&status))
-@@ -191,3 +176,3 @@
-         : WUFFS_BASE__PIXEL_BLEND__SRC_OVER;
--    status = wuffs_gif__decoder__decode_frame(context.decoder.ptr(), &context.pixel_buffer, &context.io_buffer, blend, wuffs_base__make_slice_u8(context.work_buffer.data(), context.work_buffer.size()), nullptr);
-+    status = wuffs_gif__decoder__decode_frame(context.decoder.get(), &context.pixel_buffer, &context.io_buffer, blend, wuffs_base__make_slice_u8(context.work_buffer.data(), context.work_buffer.size()), nullptr);
+@@ -105,17 +95,17 @@
+     auto status = wuffs_base__pixel_buffer__set_from_slice(&pixel_buffer, &decoder.canvas_config, wuffs_base__make_slice_u8(canvas.data(), canvas.size()));
+     if (!wuffs_base__status__is_ok(&status))
+         return false;
+-    if (decoder.work_buffer.try_resize(wuffs_gif__decoder__workbuf_len(&decoder.decoder).max_incl).is_error())
++    if (decoder.work_buffer.try_resize(wuffs_gif__decoder__workbuf_len(decoder.decoder.get()).max_incl).is_error())
+         return false;
 
+     auto blend = decoder.overwrites_instead_of_blending ? WUFFS_BASE__PIXEL_BLEND__SRC : WUFFS_BASE__PIXEL_BLEND__SRC_OVER;
+-    status = wuffs_gif__decoder__decode_frame(&decoder.decoder, &pixel_buffer, &decoder.data, blend, wuffs_base__make_slice_u8(decoder.work_buffer.data(), decoder.work_buffer.size()), nullptr);
++    status = wuffs_gif__decoder__decode_frame(decoder.decoder.get(), &pixel_buffer, &decoder.data, blend, wuffs_base__make_slice_u8(decoder.work_buffer.data(), decoder.work_buffer.size()), nullptr);
+     return wuffs_base__status__is_ok(&status);
+ }
+
+ extern "C" u32 ladybird_gif_loop_count(void* decoder)
+ {
+-    return wuffs_gif__decoder__num_animation_loops(&static_cast<Decoder*>(decoder)->decoder);
++    return wuffs_gif__decoder__num_animation_loops(static_cast<Decoder*>(decoder)->decoder.get());
+ }
+
+ }
 --- a/Libraries/LibImageDecoders/CMakeLists.txt
 +++ b/Libraries/LibImageDecoders/CMakeLists.txt
-@@ -44,2 +44,4 @@
-
+@@ -24,5 +24,6 @@
+ add_dependencies(LibImageDecoderShims libimagedecoders_rust-ffi-headers generate_PointCodecs.h generate_SizeCodecs.h)
+ target_include_directories(LibImageDecoderShims PRIVATE ${WUFFS_INCLUDE_DIR})
+-target_link_libraries(LibImageDecoderShims PRIVATE LibCore WebP::webpdecoder WebP::webpdemux avif)
 +find_library(WUFFS_LIBRARY NAMES libwuffs.so REQUIRED)
-+target_link_libraries(LibImageDecoders PRIVATE ${WUFFS_LIBRARY})
- target_include_directories(LibImageDecoders PRIVATE ${WUFFS_INCLUDE_DIR})
++target_link_libraries(LibImageDecoderShims PRIVATE LibCore WebP::webpdecoder WebP::webpdemux avif ${WUFFS_LIBRARY})
+
+ target_link_libraries(LibImageDecoders PRIVATE LibCore LibGfx LibIPC libimagedecoders_rust LibImageDecoderShims)
